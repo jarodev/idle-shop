@@ -8,26 +8,39 @@ import {
 } from '../../game/engine';
 import { formatMoney, formatNumber } from '../../game/format';
 import type { GameState, ProcessorId } from '../../game/types';
+import { CollapsiblePanel, PanelSummaryItem } from './CollapsiblePanel';
 
 interface ProcessorsPanelProps {
   state: GameState;
   onBuy: (processorId: ProcessorId) => void;
+  onTogglePause: (processorId: ProcessorId) => void;
 }
 
-export function ProcessorsPanel({ state, onBuy }: ProcessorsPanelProps) {
+export function ProcessorsPanel({ state, onBuy, onTogglePause }: ProcessorsPanelProps) {
+  const activeLevels = PROCESSORS.reduce(
+    (total, processor) => total + (state.processors[processor.id] ?? 0),
+    0,
+  );
+  const unlockedCount = PROCESSORS.filter((processor) =>
+    isProcessorUnlocked(state, processor.id),
+  ).length;
+  const activeOutput = PROCESSORS.reduce(
+    (total, processor) => total + processorActualOutput(state, processor.id),
+    0,
+  );
   return (
-    <section className="panel" aria-labelledby="processors-heading">
-      <div className="panel__header">
-        <div>
-          <h2 id="processors-heading" className="panel__title">
-            🏭 Veredelung
-          </h2>
-          <p className="panel__subtitle">
-            Betriebe wandeln Rohware aus dem Lager in edlere Produkte um – zuerst wird
-            verarbeitet, der Rest wird im Laden verkauft.
-          </p>
-        </div>
-      </div>
+    <CollapsiblePanel
+      id="processors-heading"
+      title="🏭 Veredelung"
+      subtitle="Betriebe wandeln Rohware in edlere Produkte um."
+      summary={
+        <>
+          <PanelSummaryItem label="Ausgebaute Betriebsstufen" value={`${activeLevels}`} />
+          <PanelSummaryItem label="Freigeschaltet" value={`${unlockedCount} von ${PROCESSORS.length}`} />
+          <PanelSummaryItem label="Aktuell verarbeitet" value={`${formatNumber(activeOutput)}/s`} />
+        </>
+      }
+    >
 
       <div className="card-grid">
         {PROCESSORS.map((processor) => {
@@ -66,6 +79,17 @@ export function ProcessorsPanel({ state, onBuy }: ProcessorsPanelProps) {
               </div>
 
               <p className="card__text">{processor.description}</p>
+
+              {unlocked && level > 0 && (
+                <button
+                  type="button"
+                  className="pause-button"
+                  aria-pressed={state.pausedProcessors[processor.id]}
+                  onClick={() => onTogglePause(processor.id)}
+                >
+                  {state.pausedProcessors[processor.id] ? '▶ Betrieb starten' : '⏸ Betrieb pausieren'}
+                </button>
+              )}
 
               <dl className="card__facts">
                 <div>
@@ -128,6 +152,6 @@ export function ProcessorsPanel({ state, onBuy }: ProcessorsPanelProps) {
           );
         })}
       </div>
-    </section>
+    </CollapsiblePanel>
   );
 }

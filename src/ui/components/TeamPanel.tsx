@@ -2,6 +2,7 @@ import { MAX_COST_DISCOUNT, MAX_WAGE_SHARE, STAFF, STAGES } from '../../game/con
 import { isStaffUnlocked, staffCost, wageShare } from '../../game/engine';
 import { formatBonusPercent, formatMoney, formatPercent } from '../../game/format';
 import type { GameState, StaffDefinition, StaffId } from '../../game/types';
+import { CollapsiblePanel, PanelSummaryItem } from './CollapsiblePanel';
 
 interface TeamPanelProps {
   state: GameState;
@@ -37,20 +38,27 @@ function currentBonusText(state: GameState, staff: StaffDefinition): string {
 export function TeamPanel({ state, onBuy }: TeamPanelProps) {
   const totalWage = wageShare(state);
   const anyUnlocked = STAFF.some((staff) => isStaffUnlocked(state, staff.id));
+  const employeeCount = STAFF.reduce(
+    (total, staff) => total + (state.staff[staff.id] ?? 0),
+    0,
+  );
 
   return (
-    <section className="panel" aria-labelledby="team-heading">
-      <div className="panel__header">
-        <div>
-          <h2 id="team-heading" className="panel__title">
-            👥 Team
-          </h2>
-          <p className="panel__subtitle">
-            Mitarbeiter ab 🏪 Dorfladen bringen dauerhafte Boni – ihr Lohn wird als Anteil am
-            Umsatz abgezogen.
-          </p>
-        </div>
-      </div>
+    <CollapsiblePanel
+      id="team-heading"
+      title="👥 Team"
+      subtitle="Mitarbeiter bringen dauerhafte Boni und erhalten einen Umsatzanteil."
+      summary={
+        <>
+          <PanelSummaryItem label="Eingestellte Mitarbeiter" value={`${employeeCount}`} />
+          <PanelSummaryItem label="Aktuelle Lohnquote" value={formatPercent(totalWage)} />
+          <PanelSummaryItem
+            label="Lohnlimit"
+            value={totalWage >= MAX_WAGE_SHARE ? 'Erreicht' : 'Noch nicht erreicht'}
+          />
+        </>
+      }
+    >
 
       {anyUnlocked && (
         <p className="staff-summary">
@@ -137,6 +145,6 @@ export function TeamPanel({ state, onBuy }: TeamPanelProps) {
           );
         })}
       </div>
-    </section>
+    </CollapsiblePanel>
   );
 }

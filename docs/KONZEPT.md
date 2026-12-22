@@ -35,8 +35,9 @@ Fortschritt.
 
 | Säule | Rolle | Aktuell | Geplant |
 | --- | --- | --- | --- |
-| **Produktion** (Hof & Veredelung) | Liefert Waren | Erzeuger inkl. Getreidefeld; Kelterei (Apfelsaft), Käserei (Käse), Backstube (Brot) | Weitere Felder, Ställe und Gewächshäuser; Qualitätsstufen; Veredelungsketten; Zulieferer |
-| **Laden** (Management) | Macht aus Waren Umsatz | Automatikverkauf, Nachfrage, Preis, Ausbauten, Kundentypen mit Stoßzeiten, Personal mit Umsatzbeteiligung | Lager & Regale, Service, Marketing, Filialen, Handelsrouten |
+| **Produktion** (Hof & Veredelung) | Liefert Waren | Erzeuger inkl. Getreidefeld; Kelterei (Apfelsaft), Käserei (Käse), Backstube (Brot) | Weitere Felder, Ställe, Gewächshäuser, Veredelungsketten und Zulieferer |
+| **Laden** (Management) | Macht aus Waren Umsatz | Automatikverkauf, Nachfrage, phasenabhängige Marktpreise, Lagerplätze, Ausbauten, Kundentypen mit Stoßzeiten, Personal mit Umsatzbeteiligung | Service und weitere Managementsysteme |
+| **Konzern** (M5) | Skaliert den Umsatz über Standorte | Filialen, Handelsrouten, Lieferverträge, Forschung, saisonale Events und Neugründung | Kartenstandorte, Routenplanung, Rivalen, Cloud und Community |
 
 ### Aktives vs. passives Spiel
 
@@ -130,6 +131,17 @@ richtet sich nach der Freischaltung seiner Ware.
 | 🛒 Verkaufstheke | 60 € | ×1,6 | +20 % Nachfrage (alle Waren) |
 | 🏷️ Preisschild | 100 € | ×1,9 | +10 % Verkaufspreis (alle Waren) |
 | 🧺 Erntekorb | 40 € | ×1,8 | +1 Apfel pro Ernte |
+| 🏚️ Lagerhalle | 500 € | ×1,8 | +100 Lagerplätze |
+
+Die Lagerkapazität beträgt 50 Plätze zu Beginn, plus 50 je Ausbaustufe und 100 je
+Lagerhallen-Stufe. Die Produktion stoppt nicht vollständig, wenn das Lager voll ist: Überschuss
+wird verworfen, während Verkauf und vorrangige Veredelung weiterlaufen.
+
+### Marktpreise
+
+Der Verkaufspreis reagiert automatisch auf die Ladenphase: Vormittag 1×, Mittagsandrang 1,1×,
+Feierabend-Andrang 1,2×. Preisschild und Qualitätsstufen wirken zusätzlich. Damit bleibt die
+Preiskurve nachvollziehbar und synchron mit den Kundenstoßzeiten.
 
 ### Personal (Team)
 
@@ -177,6 +189,7 @@ aus Verkaufstheke und Verkäufer.
 
 ```text
 Preis(Ware)          = Basispreis × (1 + 0,10 × Stufe Preisschild)
+                       × Marktpreisphase × Qualitätsmultiplikator
 Nachfrage(Ware)      = Σ Kundentyp-Nachfrage × Stoßzeitfaktor
                        × (1 + 0,20 × Stufe Verkaufstheke + 0,12 × Verkäufer)
 Produktion(Ware)     = Σ (Stufe Erzeuger × Menge pro Stufe) × (1 + 0,10 × Lagerist)
@@ -192,6 +205,7 @@ Kosten(Stufe n)      = Startkosten × Kostenfaktor^n
                        × max(40 %, 1 − 0,05 × Einkäufer)
 Freigeschaltet       = aktuelle Ausbaustufe ≥ unlockLevel
                        (Ware, Erzeuger, Betrieb, Teamrolle, Kundentyp)
+Lagerkapazität       = 50 + 50 × Ausbaustufe + 100 × Stufe Lagerhalle
 ```
 
 ### Offline-Prinzip
@@ -202,6 +216,12 @@ Freigeschaltet       = aktuelle Ausbaustufe ≥ unlockLevel
 - Ab 5 Sekunden Abwesenheit mit Aktivität erscheint eine Zusammenfassung („Willkommen zurück!“)
   mit Netto-Verdienst, Umsatz und abgezogenen Löhnen.
 - Später kann die Offline-Dauer über Ausbauten (z. B. Lagerleiter, Nachtschicht) wachsen.
+
+### Backup
+
+- Über „Backup exportieren“ wird der aktuelle Spielstand als JSON-Datei heruntergeladen.
+- Über „Backup importieren“ kann eine solche Datei eingelesen werden; ungültige oder
+  beschädigte Dateien werden abgewiesen.
 
 ## Geplante Feature-Bausteine
 
@@ -216,10 +236,52 @@ Die Reihenfolge und Details stehen in der [Roadmap](ROADMAP.md). Kurzfassung:
    Scheibe umgesetzt: Apfelsaft, Käse, Brot in Kelterei, Käserei und Backstube inkl.
    Getreidefeld); als Nächstes Qualitätsstufen, weitere Betriebe, Veredelungsketten und
    Zulieferer.
-4. **Filialen & Handelskonzern:** Filialen an verschiedenen Standorten, Handelsrouten und
-   Logistik, Verträge mit Lieferanten, Forschung und optional eine Prestige-Mechanik.
+
+### M4 – Erweiterte Hofproduktion
+
+- **Gewächshaus:** Liefert ganzjährig Tomaten und erweitert die Hofproduktion.
+- **Suppenküche:** Verarbeitet Tomaten zu Tomatensuppe als höherwertige Spezialität.
+- **Großmarkt:** Liefert Gewürze als Ware, die nicht selbst auf dem Hof erzeugt wird.
+- **Spezialitäten:** Tomatensuppe und Gewürze haben höhere Basispreise und eigene Nachfrage.
+- **Veredelungsketten:** Apfelsaft wird über die Essigerei zu Apfelessig weiterverarbeitet.
+4. **Filialen & Handelskonzern:** Filialen an verschiedenen Standorten, Handelsrouten,
+   Lieferverträge, Forschung, saisonale Events und Neugründung.
 5. **Langzeitmotivation & Politur:** Erfolge, Quests/Einstiegshilfe, Grafik und Sound,
    Barrierefreiheit, Mobile-Feinschliff, Export/Import.
+
+### M3 – Ladenmanagement
+
+- **Service & Atmosphäre:** Zwei ausbaubare Stufen verbessern die Kundenzufriedenheit.
+  Zufriedenheit wirkt als Nachfrage-Multiplikator und ist auf 120 % gedeckelt.
+- **Ladenausbau:** Fläche erhöht die Nachfrage, Regale erweitern die Lagerkapazität und
+  eine moderne Kasse verbessert die Verkaufspreise.
+- **Marketingkampagnen:** Eine bezahlte Kampagne erhöht die Nachfrage für 120 Spielsekunden.
+- **Warenrabatte:** Für jede verkäufliche Ware können Stärke und Dauer frei gewählt werden.
+  Die Nachfrage steigt linear mit dem Rabatt und ist bei 75 % auf ×2 gedeckelt.
+- **Produktionspause:** Erzeuger, Verarbeitungsbetriebe und Zulieferer können einzeln
+  pausiert und wieder gestartet werden, ohne ihre Ausbaustufe zu verlieren.
+- **Sonderaufträge:** Wiederholbare Aufträge verbrauchen Waren aus dem Lager, zahlen eine
+  Vergütung und werden mit jeder Erfüllung größer und wertvoller.
+- **Laden-Events:** Markttag und Dorffahrmarkt laufen in einem festen Zyklus und verbessern
+  Nachfrage sowie Zufriedenheit ab Stadtladen.
+
+### M5 – Konzernmechaniken
+
+- **Filialen:** Jeder Standort besitzt eigene Nachfrage und einen Marktpreis-Multiplikator.
+  Das Filiallager wird über Handelsrouten aus dem zentralen Lager versorgt.
+- **Handelsrouten:** Eine Route transportiert eine feste Ware mit einer ausbaubaren
+  Transportmenge pro Sekunde. Forschung kann die Transportkapazität erhöhen.
+- **Lieferverträge:** Wiederholbare Großkundenaufträge verbrauchen Waren aus dem zentralen
+  Lager und zahlen eine feste Vergütung. Spätere Lieferungen werden größer und wertvoller.
+- **Forschung:** Vier Technologien verbessern Routen, Filialumsatz, Vertragsvergütung oder
+  den Neugründungsbonus.
+- **Saisonale Ereignisse:** Ein 600-Sekunden-Zyklus aktiviert Jahrmarkt oder Stadtfest und
+  erhöht die Nachfrage. Ereignisse beginnen erst ab der Handelskette.
+- **Neugründung:** Ab 250 Mio. € Gesamtumsatz kann der Fortschritt zurückgesetzt werden.
+  Dabei bleiben Neugründungspunkte und ein dauerhafter Umsatzbonus erhalten.
+
+Weitere mögliche Erweiterungen stehen in der [Roadmap](ROADMAP.md) unter
+„Erweiterungsmöglichkeiten nach M5“.
 
 ## Offene Designfragen
 
@@ -234,7 +296,6 @@ Diese Fragen entscheiden wir gemeinsam, bevor wir den jeweiligen Baustein umsetz
   (Kundenwünsche, Aufträge, kleine Entscheidungen) dazukommen?
 - **Lager & Preise:** Bekommt das Lager eine Kapazität? Sollen Spieler Preise selbst setzen
   können (mehr Tiefe) oder bleibt der Preis automatisch (entspannter)?
-- **Prestige / Neustart:** Soll es eine Prestige-Mechanik mit dauerhaften Boni geben?
 - **Optik:** Zunächst Emojis + CSS. Später eigene Illustrationen/Sprites, oder bleibt der
   reduzierte Stil?
 - **Zahlenwachstum:** Klassisch exponentiell mit Kostensteigerung, oder zusätzlich weiche

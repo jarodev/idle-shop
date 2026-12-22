@@ -1,12 +1,28 @@
 import {
   BASE_CLICK_YIELD,
+  BASE_STORAGE_CAPACITY,
+  BRANCHES,
+  BRANCH_BY_ID,
+  BRANCH_STORAGE_CAPACITY_PER_LEVEL,
   CLICK_GOOD_ID,
+  CONTRACTS,
+  CONTRACT_BY_ID,
   CUSTOMER_CYCLE_SECONDS,
   CUSTOMER_TYPES,
   GOODS,
   GOOD_BY_ID,
+  GOOD_DISCOUNT_MAX_DEMAND_MULTIPLIER,
+  GOOD_DISCOUNT_MAX_DURATION_SECONDS,
+  GOOD_DISCOUNT_MAX_PERCENT,
   MAX_COST_DISCOUNT,
   MAX_WAGE_SHARE,
+  MANAGEMENT_EVENT_CYCLE_SECONDS,
+  MANAGEMENT_EVENTS,
+  MARKETING_CAMPAIGN_COST,
+  MARKETING_CAMPAIGN_DURATION_SECONDS,
+  MARKETING_CAMPAIGN_MULTIPLIER,
+  MARKET_EVENT_CYCLE_SECONDS,
+  MARKET_EVENTS,
   OFFLINE_CAP_SECONDS,
   PRODUCERS,
   PRODUCER_BY_ID,
@@ -18,28 +34,59 @@ import {
   QUALITY_TIER_BY_LEVEL,
   QUALITY_TIERS,
   QUALITY_UNLOCK_LEVEL,
+  MARKET_PRICE_PHASE_BONUS,
+  RESEARCH,
+  RESEARCH_BY_ID,
+  ROUTES,
+  ROUTE_BY_ID,
+  ORDERS,
+  ORDER_BY_ID,
   SHOP_PHASES,
+  SHOP_MANAGEMENT,
+  SHOP_MANAGEMENT_BY_ID,
   STAFF,
   STAFF_BY_ID,
   STAGES,
+  STORAGE_CAPACITY_PER_STAGE,
+  SUPPLIERS,
+  SUPPLIER_BY_ID,
   UPGRADES,
   UPGRADE_BY_ID,
 } from './content';
 import type {
+  BranchDefinition,
+  BranchId,
+  ContractDefinition,
+  ContractId,
   CustomerTypeDefinition,
   CustomerTypeId,
   GameState,
+  GoodDiscount,
   GoodDefinition,
   GoodId,
+  MarketEventDefinition,
+  ManagementEventDefinition,
   PhaseId,
   ProducerId,
   ProcessorDefinition,
   ProcessorId,
+  OrderDefinition,
+  OrderId,
   QualityTierDefinition,
+  ResearchDefinition,
+  ResearchEffect,
+  ResearchId,
+  RouteDefinition,
+  RouteId,
   ShopPhaseDefinition,
+  ShopManagementDefinition,
+  ShopManagementEffect,
+  ShopManagementId,
   StaffDefinition,
   StaffEffect,
   StaffId,
+  SupplierDefinition,
+  SupplierId,
   StageDefinition,
   UpgradeEffect,
   UpgradeId,
@@ -78,7 +125,11 @@ function zeroGoodsRecord(): Record<GoodId, number> {
     getreide: 0,
     kaese: 0,
     brot: 0,
+    apfelessig: 0,
     gemuese: 0,
+    tomate: 0,
+    tomatensuppe: 0,
+    gewuerze: 0,
   };
 }
 
@@ -86,12 +137,94 @@ function zeroQualityRecord(): Record<GoodId, number> {
   return { ...zeroGoodsRecord() };
 }
 
+function zeroDiscountRecord(): Record<GoodId, GoodDiscount> {
+  return {
+    apfel: { percent: 0, until: 0 },
+    kartoffel: { percent: 0, until: 0 },
+    ei: { percent: 0, until: 0 },
+    honig: { percent: 0, until: 0 },
+    apfelsaft: { percent: 0, until: 0 },
+    milch: { percent: 0, until: 0 },
+    getreide: { percent: 0, until: 0 },
+    kaese: { percent: 0, until: 0 },
+    brot: { percent: 0, until: 0 },
+    apfelessig: { percent: 0, until: 0 },
+    gemuese: { percent: 0, until: 0 },
+    tomate: { percent: 0, until: 0 },
+    tomatensuppe: { percent: 0, until: 0 },
+    gewuerze: { percent: 0, until: 0 },
+  };
+}
+
 function zeroStaffRecord(): Record<StaffId, number> {
   return { verkaeufer: 0, lagerist: 0, einkaeufer: 0 };
 }
 
 function zeroProcessorRecord(): Record<ProcessorId, number> {
-  return { kelterei: 0, kaeserei: 0, backstube: 0 };
+  return { kelterei: 0, kaeserei: 0, backstube: 0, essigerei: 0, suppenkuche: 0 };
+}
+
+function zeroSupplierRecord(): Record<SupplierId, number> {
+  return { grossmarkt: 0 };
+}
+
+function zeroPausedProducerRecord(): Record<ProducerId, boolean> {
+  return {
+    apfelbaum: false,
+    acker: false,
+    huehnerstall: false,
+    bienenstock: false,
+    milchkuh: false,
+    getreidefeld: false,
+    gemuesegarten: false,
+    gewächshaus: false,
+  };
+}
+
+function zeroPausedProcessorRecord(): Record<ProcessorId, boolean> {
+  return {
+    kelterei: false,
+    kaeserei: false,
+    backstube: false,
+    essigerei: false,
+    suppenkuche: false,
+  };
+}
+
+function zeroPausedSupplierRecord(): Record<SupplierId, boolean> {
+  return { grossmarkt: false };
+}
+
+function zeroBranchRecord(): Record<BranchId, number> {
+  return { regionalmarkt: 0, hafenstadt: 0, hauptstadt: 0 };
+}
+
+function zeroBranchStockRecord(): Record<BranchId, Record<GoodId, number>> {
+  return {
+    regionalmarkt: zeroGoodsRecord(),
+    hafenstadt: zeroGoodsRecord(),
+    hauptstadt: zeroGoodsRecord(),
+  };
+}
+
+function zeroRouteRecord(): Record<RouteId, number> {
+  return { 'route-regionalmarkt': 0, 'route-hafenstadt': 0, 'route-hauptstadt': 0 };
+}
+
+function zeroContractRecord(): Record<ContractId, number> {
+  return { apfelgrosskunde: 0, hofkaesevertrag: 0, edelwarenvertrag: 0 };
+}
+
+function zeroResearchRecord(): Record<ResearchId, number> {
+  return { logistik: 0, marketing: 0, vertragswesen: 0, unternehmenswissen: 0 };
+}
+
+function zeroManagementRecord(): Record<ShopManagementId, number> {
+  return { service: 0, atmosphere: 0, area: 0, shelves: 0, cashRegister: 0 };
+}
+
+function zeroOrdersCompletedRecord(): Record<OrderId, number> {
+  return { dorffest: 0, bistro: 0, feinkost: 0 };
 }
 
 export function createInitialState(): GameState {
@@ -100,6 +233,7 @@ export function createInitialState(): GameState {
     totalEarned: 0,
     stock: zeroGoodsRecord(),
     quality: zeroQualityRecord(),
+    discounts: zeroDiscountRecord(),
     producers: {
       apfelbaum: 0,
       acker: 0,
@@ -108,10 +242,25 @@ export function createInitialState(): GameState {
       milchkuh: 0,
       getreidefeld: 0,
       gemuesegarten: 0,
+      gewächshaus: 0,
     },
+    pausedProducers: zeroPausedProducerRecord(),
     processors: zeroProcessorRecord(),
-    upgrades: { verkaufstheke: 0, preisschild: 0, erntekorb: 0 },
+    pausedProcessors: zeroPausedProcessorRecord(),
+    upgrades: { verkaufstheke: 0, preisschild: 0, erntekorb: 0, lagerhalle: 0 },
     staff: zeroStaffRecord(),
+    suppliers: zeroSupplierRecord(),
+    pausedSuppliers: zeroPausedSupplierRecord(),
+    branches: zeroBranchRecord(),
+    branchStock: zeroBranchStockRecord(),
+    routes: zeroRouteRecord(),
+    contracts: zeroContractRecord(),
+    research: zeroResearchRecord(),
+    prestige: { runs: 0, points: 0 },
+    management: zeroManagementRecord(),
+    campaignUntil: 0,
+    activeOrder: null,
+    ordersCompleted: zeroOrdersCompletedRecord(),
     stats: { playTime: 0, clicks: 0, totalSold: 0 },
   };
 }
@@ -145,9 +294,44 @@ export function processorsUnlockedAt(stageLevel: number): ProcessorDefinition[] 
   return PROCESSORS.filter((processor) => processor.unlockLevel === stageLevel);
 }
 
+/** Zulieferer, die genau mit dieser Ausbaustufe neu freigeschaltet werden. */
+export function suppliersUnlockedAt(stageLevel: number): SupplierDefinition[] {
+  return SUPPLIERS.filter((supplier) => supplier.unlockLevel === stageLevel);
+}
+
 /** Kundentypen, die genau mit dieser Ausbaustufe neu dazukommen. */
 export function customersUnlockedAt(stageLevel: number): CustomerTypeDefinition[] {
   return CUSTOMER_TYPES.filter((customer) => customer.unlockLevel === stageLevel);
+}
+
+export function shopManagementUnlockedAt(
+  stageLevel: number,
+): ShopManagementDefinition[] {
+  return SHOP_MANAGEMENT.filter((entry) => entry.unlockLevel === stageLevel);
+}
+
+export function ordersUnlockedAt(stageLevel: number): OrderDefinition[] {
+  return ORDERS.filter((order) => order.unlockLevel === stageLevel);
+}
+
+/** Filialen, die genau mit dieser Ausbaustufe neu freigeschaltet werden. */
+export function branchesUnlockedAt(stageLevel: number): BranchDefinition[] {
+  return BRANCHES.filter((branch) => branch.unlockLevel === stageLevel);
+}
+
+/** Handelsrouten, die genau mit dieser Ausbaustufe neu freigeschaltet werden. */
+export function routesUnlockedAt(stageLevel: number): RouteDefinition[] {
+  return ROUTES.filter((route) => route.unlockLevel === stageLevel);
+}
+
+/** Verträge, die genau mit dieser Ausbaustufe neu freigeschaltet werden. */
+export function contractsUnlockedAt(stageLevel: number): ContractDefinition[] {
+  return CONTRACTS.filter((contract) => contract.unlockLevel === stageLevel);
+}
+
+/** Forschung, die genau mit dieser Ausbaustufe neu freigeschaltet wird. */
+export function researchUnlockedAt(stageLevel: number): ResearchDefinition[] {
+  return RESEARCH.filter((research) => research.unlockLevel === stageLevel);
 }
 
 export function isGoodUnlocked(state: GameState, goodId: GoodId): boolean {
@@ -167,9 +351,40 @@ export function isStaffUnlocked(state: GameState, staffId: StaffId): boolean {
   return getStage(state).level >= STAFF_BY_ID[staffId].unlockLevel;
 }
 
+export function isSupplierUnlocked(state: GameState, supplierId: SupplierId): boolean {
+  return getStage(state).level >= SUPPLIER_BY_ID[supplierId].unlockLevel;
+}
+
 export function isCustomerTypeUnlocked(state: GameState, customerTypeId: CustomerTypeId): boolean {
   const customer = CUSTOMER_TYPES.find((entry) => entry.id === customerTypeId);
   return customer !== undefined && getStage(state).level >= customer.unlockLevel;
+}
+
+export function isBranchUnlocked(state: GameState, branchId: BranchId): boolean {
+  return getStage(state).level >= BRANCH_BY_ID[branchId].unlockLevel;
+}
+
+export function isRouteUnlocked(state: GameState, routeId: RouteId): boolean {
+  return getStage(state).level >= ROUTE_BY_ID[routeId].unlockLevel;
+}
+
+export function isContractUnlocked(state: GameState, contractId: ContractId): boolean {
+  return getStage(state).level >= CONTRACT_BY_ID[contractId].unlockLevel;
+}
+
+export function isResearchUnlocked(state: GameState, researchId: ResearchId): boolean {
+  return getStage(state).level >= RESEARCH_BY_ID[researchId].unlockLevel;
+}
+
+export function isShopManagementUnlocked(
+  state: GameState,
+  managementId: ShopManagementId,
+): boolean {
+  return getStage(state).level >= SHOP_MANAGEMENT_BY_ID[managementId].unlockLevel;
+}
+
+export function isOrderUnlocked(state: GameState, orderId: OrderId): boolean {
+  return getStage(state).level >= ORDER_BY_ID[orderId].unlockLevel;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,6 +410,64 @@ export function getTimeUntilNextPhase(playTimeSeconds: number): number {
   const position = normalizeCyclePosition(playTimeSeconds);
   const phase = getShopPhase(playTimeSeconds);
   return Math.max(0, phase.end - position);
+}
+
+/** Aktives saisonales Ereignis im 600-Sekunden-Zyklus. */
+export function getActiveMarketEvent(playTimeSeconds: number): MarketEventDefinition | null {
+  const safe = Number.isFinite(playTimeSeconds) ? playTimeSeconds : 0;
+  const position = ((safe % MARKET_EVENT_CYCLE_SECONDS) + MARKET_EVENT_CYCLE_SECONDS) %
+    MARKET_EVENT_CYCLE_SECONDS;
+  return (
+    MARKET_EVENTS.find((event) => position >= event.start && position < event.end) ?? null
+  );
+}
+
+/** Nachfrage-Multiplikator des aktiven saisonalen Ereignisses. */
+export function marketEventDemandMultiplier(
+  state: GameState,
+  playTimeSeconds: number,
+): number {
+  if (getStage(state).level < 4) return 1;
+  return getActiveMarketEvent(playTimeSeconds)?.demandMultiplier ?? 1;
+}
+
+/** Sekunden bis zum nächsten saisonalen Ereigniswechsel. */
+export function getTimeUntilNextMarketEvent(playTimeSeconds: number): number {
+  const safe = Number.isFinite(playTimeSeconds) ? playTimeSeconds : 0;
+  const position =
+    ((safe % MARKET_EVENT_CYCLE_SECONDS) + MARKET_EVENT_CYCLE_SECONDS) %
+    MARKET_EVENT_CYCLE_SECONDS;
+  const nextBoundary =
+    MARKET_EVENTS.find((entry) => entry.start > position)?.start ??
+    MARKET_EVENT_CYCLE_SECONDS;
+  return Math.max(0, nextBoundary - position);
+}
+
+/** Aktives Laden-Event im 600-Sekunden-Zyklus. */
+export function getActiveManagementEvent(
+  playTimeSeconds: number,
+): ManagementEventDefinition | null {
+  const safe = Number.isFinite(playTimeSeconds) ? playTimeSeconds : 0;
+  const position =
+    ((safe % MANAGEMENT_EVENT_CYCLE_SECONDS) + MANAGEMENT_EVENT_CYCLE_SECONDS) %
+    MANAGEMENT_EVENT_CYCLE_SECONDS;
+  return (
+    MANAGEMENT_EVENTS.find(
+      (event) => position >= event.start && position < event.end,
+    ) ?? null
+  );
+}
+
+/** Sekunden bis zum nächsten Laden-Event. */
+export function getTimeUntilNextManagementEvent(playTimeSeconds: number): number {
+  const safe = Number.isFinite(playTimeSeconds) ? playTimeSeconds : 0;
+  const position =
+    ((safe % MANAGEMENT_EVENT_CYCLE_SECONDS) + MANAGEMENT_EVENT_CYCLE_SECONDS) %
+    MANAGEMENT_EVENT_CYCLE_SECONDS;
+  const nextBoundary =
+    MANAGEMENT_EVENTS.find((event) => event.start > position)?.start ??
+    MANAGEMENT_EVENT_CYCLE_SECONDS;
+  return Math.max(0, nextBoundary - position);
 }
 
 /** Kundentypen, die gerade ihre Stoßzeit haben. */
@@ -288,6 +561,393 @@ export function clickYield(state: GameState): number {
   return BASE_CLICK_YIELD + totalUpgradeEffect(state, 'clickYield');
 }
 
+/** Gesamt-Lagerkapazität aller Waren. */
+export function storageCapacity(state: GameState): number {
+  return (
+    BASE_STORAGE_CAPACITY +
+    getStage(state).level * STORAGE_CAPACITY_PER_STAGE +
+    totalUpgradeEffect(state, 'storageCapacity') +
+    managementEffect(state, 'storageCapacity')
+  );
+}
+
+/** Aktuell belegter Lagerplatz. */
+export function storageUsed(state: GameState): number {
+  return GOODS.reduce((total, good) => total + (state.stock[good.id] ?? 0), 0);
+}
+
+/** Anteil des Lagerplatzes, der aktuell belegt ist. */
+export function storageFillRatio(state: GameState): number {
+  const capacity = storageCapacity(state);
+  return capacity > 0 ? Math.min(1, Math.max(0, storageUsed(state) / capacity)) : 0;
+}
+
+// ---------------------------------------------------------------------------
+// M3 – Ladenmanagement
+// ---------------------------------------------------------------------------
+
+function managementEffect(state: GameState, effect: ShopManagementEffect): number {
+  let total = 0;
+  for (const entry of SHOP_MANAGEMENT) {
+    if (entry.effect !== effect) continue;
+    total += (state.management[entry.id] ?? 0) * entry.effectPerLevel;
+  }
+  return total;
+}
+
+export function customerSatisfaction(state: GameState): number {
+  return Math.min(1.2, 1 + managementEffect(state, 'satisfaction'));
+}
+
+export function managementDemandMultiplier(
+  state: GameState,
+  playTime = state.stats.playTime,
+): number {
+  if (getStage(state).level < 2) return 1;
+  const campaignMultiplier =
+    playTime < state.campaignUntil ? MARKETING_CAMPAIGN_MULTIPLIER : 1;
+  const event =
+    getStage(state).level >= 3 ? getActiveManagementEvent(playTime) : null;
+  const eventMultiplier = event?.demandMultiplier ?? 1;
+  const eventSatisfaction = event?.satisfactionBonus ?? 0;
+  const areaMultiplier = 1 + managementEffect(state, 'demandMultiplier');
+  return (
+    customerSatisfaction(state) *
+    campaignMultiplier *
+    eventMultiplier *
+    (1 + eventSatisfaction) *
+    areaMultiplier
+  );
+}
+
+export function managementPriceMultiplier(state: GameState): number {
+  return 1 + managementEffect(state, 'priceMultiplier');
+}
+
+export function shopManagementCost(
+  state: GameState,
+  managementId: ShopManagementId,
+): number {
+  const entry = SHOP_MANAGEMENT_BY_ID[managementId];
+  const level = state.management[managementId] ?? 0;
+  return entry.baseCost * entry.costGrowth ** level * costMultiplier(state);
+}
+
+export function canBuyShopManagement(
+  state: GameState,
+  managementId: ShopManagementId,
+): boolean {
+  return (
+    isShopManagementUnlocked(state, managementId) &&
+    state.money >= shopManagementCost(state, managementId)
+  );
+}
+
+export function buyShopManagement(
+  previous: GameState,
+  managementId: ShopManagementId,
+): GameState {
+  if (!canBuyShopManagement(previous, managementId)) return previous;
+  const cost = shopManagementCost(previous, managementId);
+  if (!Number.isFinite(cost) || previous.money < cost) return previous;
+  return {
+    ...previous,
+    money: previous.money - cost,
+    management: {
+      ...previous.management,
+      [managementId]: (previous.management[managementId] ?? 0) + 1,
+    },
+  };
+}
+
+export function canStartCampaign(state: GameState): boolean {
+  return (
+    getStage(state).level >= 2 &&
+    state.money >= MARKETING_CAMPAIGN_COST &&
+    state.campaignUntil <= state.stats.playTime
+  );
+}
+
+export function startCampaign(previous: GameState): GameState {
+  if (!canStartCampaign(previous)) return previous;
+  return {
+    ...previous,
+    money: previous.money - MARKETING_CAMPAIGN_COST,
+    campaignUntil:
+      previous.stats.playTime + MARKETING_CAMPAIGN_DURATION_SECONDS,
+  };
+}
+
+export function orderAmount(state: GameState, orderId: OrderId): number {
+  const order = ORDER_BY_ID[orderId];
+  const completed = state.ordersCompleted[orderId] ?? 0;
+  return order.amount * (1 + completed);
+}
+
+export function orderReward(state: GameState, orderId: OrderId): number {
+  const order = ORDER_BY_ID[orderId];
+  const completed = state.ordersCompleted[orderId] ?? 0;
+  return order.reward * (1 + completed * 0.25);
+}
+
+export function canAcceptOrder(state: GameState, orderId: OrderId): boolean {
+  return isOrderUnlocked(state, orderId) && state.activeOrder === null;
+}
+
+export function acceptOrder(previous: GameState, orderId: OrderId): GameState {
+  if (!canAcceptOrder(previous, orderId)) return previous;
+  const order = ORDER_BY_ID[orderId];
+  return {
+    ...previous,
+    activeOrder: {
+      id: orderId,
+      deadline: previous.stats.playTime + order.durationSeconds,
+    },
+  };
+}
+
+export function canCompleteOrder(state: GameState): boolean {
+  const active = state.activeOrder;
+  if (!active || active.deadline < state.stats.playTime) return false;
+  const order = ORDER_BY_ID[active.id];
+  return (state.stock[order.goodId] ?? 0) >= orderAmount(state, active.id);
+}
+
+export function completeOrder(previous: GameState): GameState {
+  if (!canCompleteOrder(previous)) return previous;
+  const active = previous.activeOrder;
+  if (!active) return previous;
+  const order = ORDER_BY_ID[active.id];
+  const amount = orderAmount(previous, active.id);
+  const reward = orderReward(previous, active.id);
+  return {
+    ...previous,
+    money: previous.money + reward,
+    totalEarned: previous.totalEarned + reward,
+    stock: {
+      ...previous.stock,
+      [order.goodId]: (previous.stock[order.goodId] ?? 0) - amount,
+    },
+    activeOrder: null,
+    ordersCompleted: {
+      ...previous.ordersCompleted,
+      [active.id]: (previous.ordersCompleted[active.id] ?? 0) + 1,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// M5 – Filialen, Handelsrouten & Konzern
+// ---------------------------------------------------------------------------
+
+export function researchEffectMultiplier(state: GameState, effect: ResearchEffect): number {
+  let total = 0;
+  for (const research of RESEARCH) {
+    if (research.effect !== effect) continue;
+    total += (state.research[research.id] ?? 0) * research.effectPerLevel;
+  }
+  return 1 + total;
+}
+
+export function prestigePointsAvailable(state: GameState): number {
+  return Math.floor(state.totalEarned / STAGES[STAGES.length - 1].threshold);
+}
+
+export function canPrestige(state: GameState): boolean {
+  return prestigePointsAvailable(state) > 0;
+}
+
+export function prestigeMultiplier(state: GameState): number {
+  const points = state.prestige.points ?? 0;
+  const researchBonus = researchEffectMultiplier(state, 'prestigeMultiplier') - 1;
+  return 1 + points * 0.05 + researchBonus;
+}
+
+export function prestigeReset(previous: GameState): GameState {
+  const available = prestigePointsAvailable(previous);
+  if (available <= 0) return previous;
+  const fresh = createInitialState();
+  return {
+    ...fresh,
+    prestige: {
+      runs: (previous.prestige.runs ?? 0) + 1,
+      points: (previous.prestige.points ?? 0) + available,
+    },
+  };
+}
+
+export function branchCost(state: GameState, branchId: BranchId): number {
+  const branch = BRANCH_BY_ID[branchId];
+  const level = state.branches[branchId] ?? 0;
+  return branch.baseCost * branch.costGrowth ** level * costMultiplier(state);
+}
+
+export function canBuyBranch(state: GameState, branchId: BranchId): boolean {
+  return isBranchUnlocked(state, branchId) && state.money >= branchCost(state, branchId);
+}
+
+export function buyBranch(previous: GameState, branchId: BranchId): GameState {
+  if (!canBuyBranch(previous, branchId)) return previous;
+  const cost = branchCost(previous, branchId);
+  if (!Number.isFinite(cost) || previous.money < cost) return previous;
+  return {
+    ...previous,
+    money: previous.money - cost,
+    branches: {
+      ...previous.branches,
+      [branchId]: (previous.branches[branchId] ?? 0) + 1,
+    },
+  };
+}
+
+export function branchStorageCapacity(state: GameState, branchId: BranchId): number {
+  return (state.branches[branchId] ?? 0) * BRANCH_STORAGE_CAPACITY_PER_LEVEL;
+}
+
+export function branchStorageUsed(state: GameState, branchId: BranchId): number {
+  const stock = state.branchStock[branchId] ?? zeroGoodsRecord();
+  return GOODS.reduce((total, good) => total + (stock[good.id] ?? 0), 0);
+}
+
+export function routeCost(state: GameState, routeId: RouteId): number {
+  const route = ROUTE_BY_ID[routeId];
+  const level = state.routes[routeId] ?? 0;
+  return route.baseCost * route.costGrowth ** level * costMultiplier(state);
+}
+
+export function canBuyRoute(state: GameState, routeId: RouteId): boolean {
+  const route = ROUTE_BY_ID[routeId];
+  return (
+    isRouteUnlocked(state, routeId) &&
+    (state.branches[route.branchId] ?? 0) > 0 &&
+    state.money >= routeCost(state, routeId)
+  );
+}
+
+export function buyRoute(previous: GameState, routeId: RouteId): GameState {
+  if (!canBuyRoute(previous, routeId)) return previous;
+  const cost = routeCost(previous, routeId);
+  if (!Number.isFinite(cost) || previous.money < cost) return previous;
+  return {
+    ...previous,
+    money: previous.money - cost,
+    routes: {
+      ...previous.routes,
+      [routeId]: (previous.routes[routeId] ?? 0) + 1,
+    },
+  };
+}
+
+export function routeTransferRate(state: GameState, routeId: RouteId): number {
+  const route = ROUTE_BY_ID[routeId];
+  const level = state.routes[routeId] ?? 0;
+  return (
+    level *
+    route.baseTransferRate *
+    researchEffectMultiplier(state, 'routeCapacityMultiplier')
+  );
+}
+
+export function branchDemandRate(
+  state: GameState,
+  branchId: BranchId,
+  goodId: GoodId,
+  playTime = state.stats.playTime,
+): number {
+  const branch = BRANCH_BY_ID[branchId];
+  const level = state.branches[branchId] ?? 0;
+  if (!isBranchUnlocked(state, branchId) || level <= 0) return 0;
+  return (
+    level *
+    (branch.demand[goodId] ?? 0) *
+    marketEventDemandMultiplier(state, playTime) *
+    researchEffectMultiplier(state, 'branchIncomeMultiplier')
+  );
+}
+
+export function branchIncomeRate(
+  state: GameState,
+  playTime = state.stats.playTime,
+): number {
+  let total = 0;
+  for (const branch of BRANCHES) {
+    if ((state.branches[branch.id] ?? 0) <= 0) continue;
+    for (const good of GOODS) {
+      const demand = branchDemandRate(state, branch.id, good.id, playTime);
+      total += demand * priceOf(state, good.id, playTime) * branch.marketMultiplier;
+    }
+  }
+  return total * prestigeMultiplier(state);
+}
+
+export function contractAmount(state: GameState, contractId: ContractId): number {
+  const contract = CONTRACT_BY_ID[contractId];
+  const level = state.contracts[contractId] ?? 0;
+  return contract.amount * (1 + level);
+}
+
+export function contractReward(state: GameState, contractId: ContractId): number {
+  const contract = CONTRACT_BY_ID[contractId];
+  const level = state.contracts[contractId] ?? 0;
+  return (
+    contract.reward *
+    (1 + level) *
+    researchEffectMultiplier(state, 'contractRewardMultiplier')
+  );
+}
+
+export function canDeliverContract(state: GameState, contractId: ContractId): boolean {
+  const contract = CONTRACT_BY_ID[contractId];
+  return (
+    isContractUnlocked(state, contractId) &&
+    (state.stock[contract.goodId] ?? 0) >= contractAmount(state, contractId)
+  );
+}
+
+export function deliverContract(previous: GameState, contractId: ContractId): GameState {
+  if (!canDeliverContract(previous, contractId)) return previous;
+  const contract = CONTRACT_BY_ID[contractId];
+  const amount = contractAmount(previous, contractId);
+  const reward = contractReward(previous, contractId);
+  return {
+    ...previous,
+    money: previous.money + reward,
+    totalEarned: previous.totalEarned + reward,
+    stock: {
+      ...previous.stock,
+      [contract.goodId]: (previous.stock[contract.goodId] ?? 0) - amount,
+    },
+    contracts: {
+      ...previous.contracts,
+      [contractId]: (previous.contracts[contractId] ?? 0) + 1,
+    },
+  };
+}
+
+export function researchCost(state: GameState, researchId: ResearchId): number {
+  const research = RESEARCH_BY_ID[researchId];
+  const level = state.research[researchId] ?? 0;
+  return research.baseCost * research.costGrowth ** level * costMultiplier(state);
+}
+
+export function canBuyResearch(state: GameState, researchId: ResearchId): boolean {
+  return isResearchUnlocked(state, researchId) && state.money >= researchCost(state, researchId);
+}
+
+export function buyResearch(previous: GameState, researchId: ResearchId): GameState {
+  if (!canBuyResearch(previous, researchId)) return previous;
+  const cost = researchCost(previous, researchId);
+  if (!Number.isFinite(cost) || previous.money < cost) return previous;
+  return {
+    ...previous,
+    money: previous.money - cost,
+    research: {
+      ...previous.research,
+      [researchId]: (previous.research[researchId] ?? 0) + 1,
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Qualitätsstufen
 // ---------------------------------------------------------------------------
@@ -322,6 +982,113 @@ export function qualityDemandMultiplier(state: GameState, goodId: GoodId): numbe
   return qualityTier(state, goodId).demandMultiplier;
 }
 
+/** Gibt zurück, ob für diese Ware gerade ein Rabatt aktiv ist. */
+export function isDiscountActive(
+  state: GameState,
+  goodId: GoodId,
+  playTime = state.stats.playTime,
+): boolean {
+  const discount = state.discounts[goodId];
+  return (discount?.until ?? 0) > playTime && (discount?.percent ?? 0) > 0;
+}
+
+/** Verbleibende Rabattdauer in Spielsekunden. */
+export function discountSecondsLeft(
+  state: GameState,
+  goodId: GoodId,
+  playTime = state.stats.playTime,
+): number {
+  if (!isDiscountActive(state, goodId, playTime)) return 0;
+  return Math.max(0, state.discounts[goodId].until - playTime);
+}
+
+/** Aktiver Rabattprozentsatz (0,2 = 20 %). */
+export function goodDiscountPercent(
+  state: GameState,
+  goodId: GoodId,
+  playTime = state.stats.playTime,
+): number {
+  if (!isDiscountActive(state, goodId, playTime)) return 0;
+  return state.discounts[goodId].percent;
+}
+
+/** Preisfaktor durch einen aktiven Warenrabatt. */
+export function discountPriceMultiplier(
+  state: GameState,
+  goodId: GoodId,
+  playTime = state.stats.playTime,
+): number {
+  return 1 - goodDiscountPercent(state, goodId, playTime);
+}
+
+/** Nachfragefaktor durch einen aktiven Warenrabatt. */
+export function discountDemandMultiplier(
+  state: GameState,
+  goodId: GoodId,
+  playTime = state.stats.playTime,
+): number {
+  if (!isDiscountActive(state, goodId, playTime)) return 1;
+  const percent = goodDiscountPercent(state, goodId, playTime);
+  return Math.min(
+    GOOD_DISCOUNT_MAX_DEMAND_MULTIPLIER,
+    1 + percent / GOOD_DISCOUNT_MAX_PERCENT,
+  );
+}
+
+export function canStartDiscount(state: GameState, goodId: GoodId): boolean {
+  const good = GOOD_BY_ID[goodId];
+  return (
+    isGoodUnlocked(state, goodId) &&
+    !good.processingOnly &&
+    !isDiscountActive(state, goodId) &&
+    ((state.stock[goodId] ?? 0) > 0 || supplyRate(state, goodId) > 0)
+  );
+}
+
+/** Startet einen Warenrabatt mit frei wählbarer Stärke und Dauer. */
+export function startDiscount(
+  previous: GameState,
+  goodId: GoodId,
+  percent: number,
+  durationSeconds: number,
+): GameState {
+  if (!canStartDiscount(previous, goodId)) return previous;
+  if (
+    !Number.isFinite(percent) ||
+    !Number.isFinite(durationSeconds) ||
+    percent <= 0 ||
+    percent > GOOD_DISCOUNT_MAX_PERCENT ||
+    durationSeconds <= 0 ||
+    durationSeconds > GOOD_DISCOUNT_MAX_DURATION_SECONDS
+  ) {
+    return previous;
+  }
+  return {
+    ...previous,
+    discounts: {
+      ...previous.discounts,
+      [goodId]: {
+        percent,
+        until: previous.stats.playTime + durationSeconds,
+      },
+    },
+  };
+}
+
+/** Sekunden bis zum nächsten Ablauf eines Warenrabatts. */
+export function getTimeUntilNextDiscountChange(
+  state: GameState,
+  playTime = state.stats.playTime,
+): number {
+  let next = Infinity;
+  for (const good of GOODS) {
+    const discount = state.discounts[good.id];
+    if ((discount?.until ?? 0) <= playTime) continue;
+    next = Math.min(next, discount.until - playTime);
+  }
+  return next;
+}
+
 /** Kosten für die nächste Qualitätsstufe einer Ware. */
 export function qualityCost(state: GameState, goodId: GoodId): number {
   const good = GOOD_BY_ID[goodId];
@@ -354,11 +1121,16 @@ export function buyQuality(previous: GameState, goodId: GoodId): GameState {
 }
 
 /** Aktueller Verkaufspreis einer Ware in Euro. */
-export function priceOf(state: GameState, goodId: GoodId): number {
+export function priceOf(state: GameState, goodId: GoodId, playTime = state.stats.playTime): number {
+  const phaseIndex = SHOP_PHASES.findIndex((phase) => phase.id === getShopPhase(playTime).id);
+  const phaseMultiplier = 1 + Math.max(0, phaseIndex) * MARKET_PRICE_PHASE_BONUS;
   return (
     GOOD_BY_ID[goodId].basePrice *
     priceMultiplier(state) *
-    qualityPriceMultiplier(state, goodId)
+    managementPriceMultiplier(state) *
+    qualityPriceMultiplier(state, goodId) *
+    discountPriceMultiplier(state, goodId, playTime) *
+    phaseMultiplier
   );
 }
 
@@ -372,7 +1144,10 @@ export function demandRate(
   return (
     baseCustomerDemand(state, goodId, playTime) *
     demandMultiplier(state) *
-    qualityDemandMultiplier(state, goodId)
+    managementDemandMultiplier(state, playTime) *
+    qualityDemandMultiplier(state, goodId) *
+    discountDemandMultiplier(state, goodId, playTime) *
+    marketEventDemandMultiplier(state, playTime)
   );
 }
 
@@ -380,7 +1155,14 @@ function rawProductionRate(state: GameState, goodId: GoodId): number {
   let rate = 0;
   for (const producer of PRODUCERS) {
     if (producer.goodId !== goodId) continue;
+    if (state.pausedProducers[producer.id]) continue;
     rate += (state.producers[producer.id] ?? 0) * producer.baseRate;
+  }
+  for (const supplier of SUPPLIERS) {
+    if (supplier.goodId !== goodId) continue;
+    if (!isSupplierUnlocked(state, supplier.id)) continue;
+    if (state.pausedSuppliers[supplier.id]) continue;
+    rate += (state.suppliers[supplier.id] ?? 0) * supplier.baseRate;
   }
   return rate;
 }
@@ -395,9 +1177,45 @@ export function productionRate(state: GameState, goodId: GoodId): number {
 export function producerOutput(state: GameState, producerId: ProducerId): number {
   if (!isProducerUnlocked(state, producerId)) return 0;
   const producer = PRODUCER_BY_ID[producerId];
+  if (state.pausedProducers[producerId]) return 0;
   return (
     (state.producers[producerId] ?? 0) * producer.baseRate * productionMultiplier(state)
   );
+}
+
+export function supplierRate(state: GameState, supplierId: SupplierId): number {
+  if (!isSupplierUnlocked(state, supplierId)) return 0;
+  const supplier = SUPPLIER_BY_ID[supplierId];
+  if (state.pausedSuppliers[supplierId]) return 0;
+  return (
+    (state.suppliers[supplierId] ?? 0) *
+    supplier.baseRate *
+    productionMultiplier(state)
+  );
+}
+
+export function supplierCost(state: GameState, supplierId: SupplierId): number {
+  const supplier = SUPPLIER_BY_ID[supplierId];
+  const level = state.suppliers[supplierId] ?? 0;
+  return supplier.baseCost * supplier.costGrowth ** level * costMultiplier(state);
+}
+
+export function canBuySupplier(state: GameState, supplierId: SupplierId): boolean {
+  return isSupplierUnlocked(state, supplierId) && state.money >= supplierCost(state, supplierId);
+}
+
+export function buySupplier(previous: GameState, supplierId: SupplierId): GameState {
+  if (!canBuySupplier(previous, supplierId)) return previous;
+  const cost = supplierCost(previous, supplierId);
+  if (!Number.isFinite(cost) || previous.money < cost) return previous;
+  return {
+    ...previous,
+    money: previous.money - cost,
+    suppliers: {
+      ...previous.suppliers,
+      [supplierId]: (previous.suppliers[supplierId] ?? 0) + 1,
+    },
+  };
 }
 
 function processorCapacity(
@@ -407,6 +1225,7 @@ function processorCapacity(
   productionMul: number,
 ): number {
   const processor = PROCESSOR_BY_ID[processorId];
+  if (state.pausedProcessors[processorId]) return 0;
   if (stageLevel < processor.unlockLevel) return 0;
   if (GOOD_BY_ID[processor.inputGoodId].unlockLevel > stageLevel) return 0;
   return (state.processors[processorId] ?? 0) * processor.baseOutputRate * productionMul;
@@ -425,6 +1244,36 @@ export function processorOutputRate(state: GameState, processorId: ProcessorId):
 /** Rohwareneinsatz eines Verarbeitungsbetriebs pro Sekunde bei voller Auslastung. */
 export function processorInputRate(state: GameState, processorId: ProcessorId): number {
   return processorOutputRate(state, processorId) * PROCESSOR_BY_ID[processorId].inputPerOutput;
+}
+
+export function toggleProducerPause(previous: GameState, producerId: ProducerId): GameState {
+  return {
+    ...previous,
+    pausedProducers: {
+      ...previous.pausedProducers,
+      [producerId]: !previous.pausedProducers[producerId],
+    },
+  };
+}
+
+export function toggleProcessorPause(previous: GameState, processorId: ProcessorId): GameState {
+  return {
+    ...previous,
+    pausedProcessors: {
+      ...previous.pausedProcessors,
+      [processorId]: !previous.pausedProcessors[processorId],
+    },
+  };
+}
+
+export function toggleSupplierPause(previous: GameState, supplierId: SupplierId): GameState {
+  return {
+    ...previous,
+    pausedSuppliers: {
+      ...previous.pausedSuppliers,
+      [supplierId]: !previous.pausedSuppliers[supplierId],
+    },
+  };
 }
 
 export function producerCost(state: GameState, producerId: ProducerId): number {
@@ -505,9 +1354,9 @@ function computeFlows(
   state: GameState,
   stageLevel: number,
   phaseId: PhaseId,
+  playTime: number,
   stock: Record<GoodId, number>,
 ): FlowResult {
-  const priceMul = priceMultiplier(state);
   const demandMul = demandMultiplier(state);
   const productionMul = productionMultiplier(state);
 
@@ -565,11 +1414,15 @@ function computeFlows(
     const desiredInput = desiredInputs[good.id];
     const processingInput = desiredInput * utilization[good.id];
     const qualityDemandMul = qualityDemandMultiplier(state, good.id);
-    const qualityPriceMul = qualityPriceMultiplier(state, good.id);
     const demand = good.processingOnly
       ? 0
-      : customerDemandAt(stageLevel, phaseId, good.id) * demandMul * qualityDemandMul;
-    const price = good.basePrice * priceMul * qualityPriceMul;
+      : customerDemandAt(stageLevel, phaseId, good.id) *
+        demandMul *
+        managementDemandMultiplier(state, playTime) *
+        qualityDemandMul *
+        discountDemandMultiplier(state, good.id, playTime) *
+        marketEventDemandMultiplier(state, playTime);
+    const price = priceOf(state, good.id, playTime);
     const currentStock = stock[good.id] ?? 0;
 
     let soldRate: number;
@@ -611,7 +1464,7 @@ function computeFlows(
       stockChange,
       timeToEmpty,
     });
-    grossRate += soldRate * price;
+    grossRate += soldRate * price * prestigeMultiplier(state);
   }
 
   return { flows, grossRate, processorOutputs };
@@ -628,6 +1481,7 @@ export function processorActualOutput(
     state,
     getStage(state).level,
     getShopPhase(playTime).id,
+    playTime,
     state.stock,
   );
   return processorOutputs[processorId];
@@ -644,6 +1498,7 @@ export function processedOutputRate(
     state,
     getStage(state).level,
     getShopPhase(playTime).id,
+    playTime,
     state.stock,
   );
   return flows.find((flow) => flow.good.id === goodId)?.processedOutput ?? 0;
@@ -672,10 +1527,11 @@ export function incomeRate(
     state,
     getStage(state).level,
     getShopPhase(playTime).id,
+    playTime,
     state.stock,
   );
   const flow = flows.find((entry) => entry.good.id === goodId);
-  return flow ? flow.soldRate * flow.price : 0;
+  return flow ? flow.soldRate * flow.price * prestigeMultiplier(state) : 0;
 }
 
 /** Netto-Einnahmen pro Sekunde nach Abzug der Löhne. */
@@ -687,6 +1543,7 @@ export function totalIncomePerSecond(
     state,
     getStage(state).level,
     getShopPhase(playTime).id,
+    playTime,
     state.stock,
   );
   return grossRate * (1 - wageShare(state));
@@ -728,6 +1585,11 @@ export function advance(
   const netMultiplier = 1 - wagesShare;
 
   const stock: Record<GoodId, number> = { ...previous.stock };
+  const branchStock: Record<BranchId, Record<GoodId, number>> = {
+    regionalmarkt: { ...previous.branchStock.regionalmarkt },
+    hafenstadt: { ...previous.branchStock.hafenstadt },
+    hauptstadt: { ...previous.branchStock.hauptstadt },
+  };
   let money = previous.money;
   let totalEarned = previous.totalEarned;
   let totalSold = 0;
@@ -739,20 +1601,61 @@ export function advance(
     const stageLevel = stageLevelForEarned(totalEarned);
     const phaseId = getShopPhase(playTime).id;
     const timeToPhaseChange = getTimeUntilNextPhase(playTime);
+    const timeToDiscountChange = getTimeUntilNextDiscountChange(previous, playTime);
+    const timeToEventChange = getTimeUntilNextMarketEvent(playTime);
     const nextStage = STAGES.find((stage) => stage.threshold > totalEarned);
 
-    const { flows, grossRate } = computeFlows(previous, stageLevel, phaseId, stock);
+    const { flows, grossRate } = computeFlows(
+      previous,
+      stageLevel,
+      phaseId,
+      playTime,
+      stock,
+    );
+    const capacity = storageCapacity({ ...previous, totalEarned });
+    const usedStorage = GOODS.reduce((total, good) => total + (stock[good.id] ?? 0), 0);
+    const availableStorage = capacity - usedStorage;
+    const netStorageChange = flows.reduce((total, flow) => total + flow.stockChange, 0);
+    const storageFull = availableStorage <= 0 && netStorageChange > 0;
+    const timeToFull =
+      availableStorage >= 0 && netStorageChange > 0
+        ? availableStorage / netStorageChange
+        : Infinity;
     let minTimeToEmpty = Infinity;
     for (const flow of flows) {
       if (flow.timeToEmpty < minTimeToEmpty) minTimeToEmpty = flow.timeToEmpty;
     }
 
+    const branchGrossRate = branchIncomeRate(previous, playTime);
     const timeToStageChange =
-      nextStage && grossRate > 0
-        ? Math.max(0, (nextStage.threshold - totalEarned) / grossRate)
+      nextStage && grossRate + branchGrossRate > 0
+        ? Math.max(
+            0,
+            (nextStage.threshold - totalEarned) / (grossRate + branchGrossRate),
+          )
         : Infinity;
 
-    const dt = Math.min(remaining, timeToPhaseChange, timeToStageChange, minTimeToEmpty);
+    let dt = Math.min(
+      remaining,
+      timeToPhaseChange,
+      timeToDiscountChange,
+      timeToEventChange,
+      timeToStageChange,
+      minTimeToEmpty,
+      timeToFull,
+    );
+    let discardOverflow = false;
+    if (storageFull) {
+      dt = Math.min(
+        remaining,
+        timeToPhaseChange,
+        timeToDiscountChange,
+        timeToEventChange,
+        timeToStageChange,
+        minTimeToEmpty,
+      );
+      discardOverflow = true;
+    }
     if (!Number.isFinite(dt) || dt <= 0) {
       // Rundungsbedingt direkt an einer Stufengrenze? Dann sauber nachziehen.
       if (nextStage && totalEarned < nextStage.threshold) {
@@ -773,21 +1676,64 @@ export function advance(
         stockChange,
         timeToEmpty,
       } = flow;
+      const effectiveStockChange =
+        discardOverflow && stockChange > 0 ? 0 : stockChange;
       const currentStock = stock[good.id] ?? 0;
       const sold = soldRate * dt;
 
       let newStock: number;
-      if (stockChange < 0) {
-        newStock = timeToEmpty <= dt ? 0 : Math.max(0, currentStock + stockChange * dt);
+      if (effectiveStockChange < 0) {
+        newStock =
+          timeToEmpty <= dt
+            ? 0
+            : Math.max(0, currentStock + effectiveStockChange * dt);
       } else {
-        newStock = currentStock + stockChange * dt;
+        newStock = currentStock + effectiveStockChange * dt;
       }
 
       stock[good.id] = newStock;
       summary.goodsProduced[good.id] += (producerRate + processedOutput) * dt;
       summary.goodsSold[good.id] += sold;
-      earned += sold * price;
+      earned += sold * price * prestigeMultiplier(previous);
       totalSold += sold;
+    }
+
+    for (const route of ROUTES) {
+      const routeLevel = previous.routes[route.id] ?? 0;
+      const branchLevel = previous.branches[route.branchId] ?? 0;
+      if (routeLevel <= 0 || branchLevel <= 0) continue;
+
+      const branchStockRecord = branchStock[route.branchId];
+      const used = GOODS.reduce(
+        (total, good) => total + (branchStockRecord[good.id] ?? 0),
+        0,
+      );
+      const available = branchStorageCapacity(previous, route.branchId) - used;
+      const transferred = Math.min(
+        routeTransferRate(previous, route.id) * dt,
+        stock[route.goodId] ?? 0,
+        Math.max(0, available),
+      );
+      stock[route.goodId] = (stock[route.goodId] ?? 0) - transferred;
+      branchStockRecord[route.goodId] =
+        (branchStockRecord[route.goodId] ?? 0) + transferred;
+    }
+
+    for (const branch of BRANCHES) {
+      if ((previous.branches[branch.id] ?? 0) <= 0) continue;
+      const branchStockRecord = branchStock[branch.id];
+      for (const good of GOODS) {
+        const demand = branchDemandRate(previous, branch.id, good.id, playTime);
+        const sold = Math.min(demand * dt, branchStockRecord[good.id] ?? 0);
+        branchStockRecord[good.id] -= sold;
+        summary.goodsSold[good.id] += sold;
+        totalSold += sold;
+        earned +=
+          sold *
+          priceOf(previous, good.id, playTime) *
+          branch.marketMultiplier *
+          prestigeMultiplier(previous);
+      }
     }
 
     const wages = earned * wagesShare;
@@ -799,7 +1745,11 @@ export function advance(
 
     // Exakt an der Stufengrenze bleiben, damit der nächste Abschnitt die neuen
     // Freischaltungen (Kundentypen, Waren, Betriebe) sauber berücksichtigt.
-    if (nextStage && grossRate > 0 && timeToStageChange <= dt) {
+    if (
+      nextStage &&
+      grossRate + branchGrossRate > 0 &&
+      timeToStageChange <= dt
+    ) {
       totalEarned = Math.max(totalEarned, nextStage.threshold);
     }
 
@@ -812,6 +1762,12 @@ export function advance(
     money,
     totalEarned,
     stock,
+    branchStock,
+    activeOrder:
+      previous.activeOrder &&
+      previous.activeOrder.deadline > previous.stats.playTime + seconds
+        ? previous.activeOrder
+        : null,
     stats: {
       ...previous.stats,
       playTime: previous.stats.playTime + seconds,

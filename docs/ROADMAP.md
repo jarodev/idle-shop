@@ -46,14 +46,14 @@ sichtbar neue Möglichkeiten frei.
 - [x] Fortschritt bei Freischaltungen sichtbar machen (gesperrte Erzeuger zeigen die nötige
       Stufe, neue Waren erscheinen automatisch im Laden)
 
-**Nächste Scheiben (zu besprechen)**
+**Weitere Scheiben umgesetzt ✅**
 
-- [ ] Lagerkapazität und/oder Regalplätze (zu besprechen: begrenztes Lager mit Ausbaustufen?)
-- [ ] Preise/Nachfrage vertiefen (zu besprechen: automatische Preise vs. eigenes Preisschild)
-- [ ] Mehr Rückmeldung im UI (z. B. „gleich geschafft“-Hinweise, Unlock-Animation)
-- [ ] Balancing-Pass: Kostenkurven, Nachfrage, neue Waren/Erzeuger, Meilensteine; Zahlengefühl prüfen
-- [x] Save-Schema v2 mit erster Migration (mit M3 umgesetzt: Personal-Feld; mit M4 auf v4 erweitert)
-- [ ] Export/Import des Spielstands als Backup (optional)
+- [x] Lagerkapazität: globale Lagerplätze, aus Ausbaustufen und Lagerhallen-Ausbau
+- [x] Automatische Marktpreise nach Ladenphase, zusätzlich zum Preisschild und Qualitätsbonus
+- [x] Mehr Rückmeldung im UI („gleich geschafft“-Hinweise, Lageranzeige, Unlock-Animation)
+- [x] Balancing-Pass für Lagerplätze, Marktpreis-Zuschläge und Ausbaukosten
+- [x] Save-Schema v2 mit erster Migration (mit M3/M4 erweitert; M2-Lagerhalle auf v6)
+- [x] Export/Import des Spielstands als Backup
 
 ## M3 – Laden-Management & Team 🔜
 
@@ -70,12 +70,15 @@ Ziel: Aus dem Automatikverkauf wird echtes Ladenmanagement.
       abschnittsweise exakte Simulation für Ticks und Offline-Zeit)
 - [x] Save-Schema v2 mit Migration für das Personal
 
-**Weitere Scheiben (zu besprechen)**
+**Weitere Scheiben umgesetzt ✅**
 
-- [ ] Service, Ladenatmosphäre und Kundenzufriedenheit
-- [ ] Marketing/Kampagnen für temporäre Nachfrage-Boosts
-- [ ] Sonderaufträge, Events und Belohnungen
-- [ ] Ladenausbau (Fläche, Regale, Kasse) mit sichtbarem Fortschritt
+- [x] Service, Ladenatmosphäre und Kundenzufriedenheit
+- [x] Marketing/Kampagnen für temporäre Nachfrage-Boosts
+- [x] Sonderaufträge, Events und Belohnungen
+- [x] Ladenausbau (Fläche, Regale, Kasse) mit sichtbarem Fortschritt
+- [x] Warenrabatte mit frei wählbarer Stärke und Dauer; Nachfrage steigt bis ×2 bei 75 % Rabatt
+- [x] Produktionspause für Erzeuger, Verarbeitungsbetriebe und Zulieferer
+- [x] Save-Schema v10 mit Migrationen für Ladenmanagement, Aufträge und Warenrabatte
 
 ## M4 – Hofausbau & Veredelung 🔜
 
@@ -95,23 +98,49 @@ Ziel: Die Produktionsseite wächst mit – vom Rohprodukt zum veredelten Hofprod
 - [x] Qualitätsstufen (Standard/Fein/Premium) für verkaufbare Waren ab Dorfladen: höherer
       Preis, geringere Nachfrage; in ShopPanel und Save-Schema v4 eingebunden
 
-**Weitere Scheiben (zu besprechen)**
+**Weitere Scheiben umgesetzt ✅**
 
-- [ ] Weitere Betriebe auf dem Hof: Felder, Ställe, Gewächshaus
-- [ ] Qualitätsstufen und/oder Spezialitäten mit höheren Preisen
-- [ ] Optional: Zulieferer/Großeinkauf für Waren, die du nicht selbst produzierst
-- [ ] Veredelungsketten über mehrere Stufen (verarbeitete Ware als Input eines weiteren Betriebs)
+- [x] Weitere Betriebe auf dem Hof: Gewächshaus mit Tomaten und Suppenküche
+- [x] Spezialitäten mit höheren Preisen: Tomatensuppe und Gewürze
+- [x] Zulieferer/Großeinkauf: Großmarkt liefert Gewürze
+- [x] Veredelungsketten: Apfelsaft → Apfelessig über die Essigerei
+- [x] Save-Schema v9 mit Migration für Zulieferer
 
-## M5 – Filialen & Handelskonzern 💡
+## M5 – Filialen & Handelskonzern ✅
 
 Ziel: Vom einzelnen Laden zum Konzern.
 
-- [ ] Filialen an verschiedenen Standorten mit eigenen Märkten und Nachfragen
-- [ ] Handelsrouten und Logistik: Waren zwischen Standorten verteilen
-- [ ] Verträge mit Lieferanten und Großkunden
-- [ ] Forschung/Technologien mit dauerhaften Verbesserungen
-- [ ] Optional: Prestige-Mechanik („Neugründung“ mit dauerhaften Boni)
-- [ ] Optional: Konkurrenz oder saisonale Ereignisse
+- [x] Filialen an verschiedenen Standorten mit eigenen Märkten und Nachfragen
+- [x] Handelsrouten und Logistik: Waren zwischen Standorten verteilen
+- [x] Verträge mit Lieferanten und Großkunden
+- [x] Forschung/Technologien mit dauerhaften Verbesserungen
+- [x] Prestige-Mechanik („Neugründung“ mit dauerhaften Boni)
+- [x] Saisonale Ereignisse mit temporären Nachfrage-Boni
+
+## Erweiterungsmöglichkeiten nach M5
+
+Die folgenden Bausteine sind bewusst als Erweiterungen definiert und noch nicht umgesetzt:
+
+- **Kartenbasierte Filialen:** Standorte auf einer Regionalkarte, unterschiedliche
+  Transportzeiten, lokale Preise und Standortvorteile.
+- **Routenplanung:** Mehrere Waren je Route, Kapazitätsfenster, Wartung und
+  Fahrtkosten statt eines festen Transportstroms.
+- **Vertrags-Varianz:** Qualitätsanforderungen, Laufzeiten, Mindestmengen,
+  Strafzahlungen und wiederkehrende Großkundenaufträge.
+- **Forschungsbaum:** Abhängigkeiten zwischen Technologien, alternative
+  Forschungszweige und sichtbare langfristige Strategien.
+- **Erweiterte Neugründung:** Mehrere Prestige-Währungen, wählbare Boni,
+  Meilensteine und eine Option zum dauerhaften Zurücksetzen einzelner Systeme.
+- **Wettbewerb & Saisons:** Rivalen mit eigener Marktanteilsentwicklung,
+  saisonale Warenzyklen, Preiswettbewerb und zeitlich begrenzte Events.
+- **Konzern-Management:** Abteilungen, Direktoren, Personalrotation,
+  Delegation und automatische Entscheidungsregeln.
+- **Online-/Community-Funktionen:** Cloud-Speicher, Ranglisten, Shared Contracts,
+  Community-Ziele und optionaler Mehrspielermodus.
+- **Content- und Mod-Unterstützung:** Datenpakete für neue Waren, Standorte,
+  Verträge und Ereignisse mit validierten Schema-Versionen.
+- **Barrierefreiheit & Präsentation:** Vollständige Tastatursteuerung,
+  Screenreader-Texte, reduzierte Bewegung, alternative Farben und optionaler Sound.
 
 ## M6 – Politur & Langzeitmotivation 💡
 
@@ -119,7 +148,7 @@ Ziel: Vom einzelnen Laden zum Konzern.
 - [ ] Grafik/Sprites und Sound/Musik (optional, abschaltbar)
 - [ ] Barrierefreiheit: Tastaturbedienung, reduzierte Bewegung, Kontraste
 - [ ] Mobile-Feinschliff und Performance bei großen Zahlen
-- [ ] Cloud-Speicher oder PWA-Installation/Export
+- [ ] Cloud-Speicher oder PWA-Installation
 - [ ] Abschluss-Balancing und Langzeittest
 
 ## Arbeitsweise pro Feature

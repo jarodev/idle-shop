@@ -2,26 +2,39 @@ import { GOOD_BY_ID, PRODUCERS, STAGES } from '../../game/content';
 import { isProducerUnlocked, producerCost, producerOutput } from '../../game/engine';
 import { formatMoney, formatNumber } from '../../game/format';
 import type { GameState, ProducerId } from '../../game/types';
+import { CollapsiblePanel, PanelSummaryItem } from './CollapsiblePanel';
 
 interface ProducersPanelProps {
   state: GameState;
   onBuy: (producerId: ProducerId) => void;
+  onTogglePause: (producerId: ProducerId) => void;
 }
 
-export function ProducersPanel({ state, onBuy }: ProducersPanelProps) {
+export function ProducersPanel({ state, onBuy, onTogglePause }: ProducersPanelProps) {
+  const activeLevels = PRODUCERS.reduce(
+    (total, producer) => total + (state.producers[producer.id] ?? 0),
+    0,
+  );
+  const unlockedCount = PRODUCERS.filter((producer) =>
+    isProducerUnlocked(state, producer.id),
+  ).length;
+  const activeOutput = PRODUCERS.reduce(
+    (total, producer) => total + producerOutput(state, producer.id),
+    0,
+  );
   return (
-    <section className="panel" aria-labelledby="producers-heading">
-      <div className="panel__header">
-        <div>
-          <h2 id="producers-heading" className="panel__title">
-            🌱 Erzeuger
-          </h2>
-          <p className="panel__subtitle">
-            Neue Erzeuger schaltest du über Ausbaustufen frei. Die Kosten steigen mit jedem
-            Ausbau.
-          </p>
-        </div>
-      </div>
+    <CollapsiblePanel
+      id="producers-heading"
+      title="🌱 Erzeuger"
+      subtitle="Neue Erzeuger schaltest du über Ausbaustufen frei."
+      summary={
+        <>
+          <PanelSummaryItem label="Ausgebaute Stufen" value={`${activeLevels}`} />
+          <PanelSummaryItem label="Freigeschaltet" value={`${unlockedCount} von ${PRODUCERS.length}`} />
+          <PanelSummaryItem label="Aktive Produktion" value={`${formatNumber(activeOutput)}/s`} />
+        </>
+      }
+    >
 
       <div className="card-grid">
         {PRODUCERS.map((producer) => {
@@ -34,7 +47,7 @@ export function ProducersPanel({ state, onBuy }: ProducersPanelProps) {
           const requiredStage = STAGES.find((stage) => stage.level === good.unlockLevel);
 
           const cardClassName = unlocked
-            ? `card ${affordable ? 'card--affordable' : ''}`
+            ? `card card--unlocked ${affordable ? 'card--affordable' : ''}`
             : 'card card--locked';
 
           return (
@@ -57,6 +70,17 @@ export function ProducersPanel({ state, onBuy }: ProducersPanelProps) {
               </div>
 
               <p className="card__text">{producer.description}</p>
+
+              {unlocked && level > 0 && (
+                <button
+                  type="button"
+                  className="pause-button"
+                  aria-pressed={state.pausedProducers[producer.id]}
+                  onClick={() => onTogglePause(producer.id)}
+                >
+                  {state.pausedProducers[producer.id] ? '▶ Produktion starten' : '⏸ Produktion pausieren'}
+                </button>
+              )}
 
               <dl className="card__facts">
                 <div>
@@ -97,12 +121,17 @@ export function ProducersPanel({ state, onBuy }: ProducersPanelProps) {
                   <span>
                     🔒 Ab {requiredStage ? `${requiredStage.icon} ${requiredStage.name}` : 'später'}
                   </span>
+                  {requiredStage && (
+                    <span className="buy-button__hint">
+                      Noch {formatMoney(requiredStage.threshold - state.totalEarned)} Umsatz
+                    </span>
+                  )}
                 </button>
               )}
             </article>
           );
         })}
       </div>
-    </section>
+    </CollapsiblePanel>
   );
 }

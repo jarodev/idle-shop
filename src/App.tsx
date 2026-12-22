@@ -5,11 +5,14 @@ import {
   totalIncomePerSecond,
 } from './game/engine';
 import { CustomerPanel } from './ui/components/CustomerPanel';
+import { ConsolidationPanel } from './ui/components/ConsolidationPanel';
 import { JourneyPanel } from './ui/components/JourneyPanel';
+import { ManagementPanel } from './ui/components/ManagementPanel';
 import { OfflineModal } from './ui/components/OfflineModal';
 import { ProducersPanel } from './ui/components/ProducersPanel';
 import { ProcessorsPanel } from './ui/components/ProcessorsPanel';
 import { ShopPanel } from './ui/components/ShopPanel';
+import { SuppliersPanel } from './ui/components/SuppliersPanel';
 import { StageUpToast } from './ui/components/StageUpToast';
 import { TeamPanel } from './ui/components/TeamPanel';
 import { TopBar } from './ui/components/TopBar';
@@ -32,6 +35,13 @@ export default function App() {
     if (confirmed) game.resetGame();
   };
 
+  const handlePrestige = () => {
+    const confirmed = window.confirm(
+      'Möchtest du wirklich neu gründen? Dein aktueller Fortschritt wird zurückgesetzt, Neugründungspunkte bleiben erhalten.',
+    );
+    if (confirmed) game.prestige();
+  };
+
   return (
     <div className="app">
       <TopBar
@@ -44,6 +54,8 @@ export default function App() {
         saveFailed={game.saveFailed}
         onSave={game.saveNow}
         onReset={handleReset}
+        onExport={game.exportGame}
+        onImport={game.importGame}
       />
 
       <main className="layout">
@@ -52,11 +64,40 @@ export default function App() {
             state={state}
             onHarvest={game.harvest}
             onBuyQuality={game.buyQuality}
+            onStartDiscount={game.startDiscount}
           />
-          <ProducersPanel state={state} onBuy={game.buyProducer} />
-          <ProcessorsPanel state={state} onBuy={game.buyProcessor} />
+          <ProducersPanel
+            state={state}
+            onBuy={game.buyProducer}
+            onTogglePause={game.toggleProducerPause}
+          />
+          <ProcessorsPanel
+            state={state}
+            onBuy={game.buyProcessor}
+            onTogglePause={game.toggleProcessorPause}
+          />
+          <SuppliersPanel
+            state={state}
+            onBuy={game.buySupplier}
+            onTogglePause={game.toggleSupplierPause}
+          />
           <TeamPanel state={state} onBuy={game.buyStaff} />
           <UpgradesPanel state={state} onBuy={game.buyUpgrade} />
+          <ManagementPanel
+            state={state}
+            onBuy={game.buyShopManagement}
+            onStartCampaign={game.startCampaign}
+            onAcceptOrder={game.acceptOrder}
+            onCompleteOrder={game.completeOrder}
+          />
+          <ConsolidationPanel
+            state={state}
+            onBuyBranch={game.buyBranch}
+            onBuyRoute={game.buyRoute}
+            onDeliverContract={game.deliverContract}
+            onBuyResearch={game.buyResearch}
+            onPrestige={handlePrestige}
+          />
         </div>
 
         <div className="side-column">

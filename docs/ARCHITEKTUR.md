@@ -63,8 +63,23 @@ interface GameState {
   producers: Record<ProducerId, number>;        // Stufe je Erzeuger
   processors: Record<ProcessorId, number>;      // Stufe je Verarbeitungsbetrieb
   quality: Record<GoodId, number>;              // Qualitätsstufe je Ware (0 = Standard)
+  discounts: Record<GoodId, { percent: number; until: number }>;
   upgrades: Record<UpgradeId, number>;          // Stufe je Ausbau
   staff: Record<StaffId, number>;               // eingestellte Mitarbeiter je Rolle
+  suppliers: Record<SupplierId, number>;        // Stufe je Zulieferer
+  pausedProducers: Record<ProducerId, boolean>;
+  pausedProcessors: Record<ProcessorId, boolean>;
+  pausedSuppliers: Record<SupplierId, boolean>;
+  management: Record<ShopManagementId, number>; // Service & Ladenausbau
+  campaignUntil: number;                         // Ablaufzeit der Marketingkampagne
+  activeOrder: { id: OrderId; deadline: number } | null;
+  ordersCompleted: Record<OrderId, number>;
+  branches: Record<BranchId, number>;           // Stufe je Filiale
+  branchStock: Record<BranchId, Record<GoodId, number>>;
+  routes: Record<RouteId, number>;              // Stufe je Handelsroute
+  contracts: Record<ContractId, number>;        // erfüllte Lieferungen je Vertrag
+  research: Record<ResearchId, number>;         // Stufe je Forschung
+  prestige: { runs: number; points: number };   // Neugründungsfortschritt
   stats: { playTime: number; clicks: number; totalSold: number };
 }
 ```
@@ -126,6 +141,7 @@ Innerhalb eines Abschnitts sind Produktion, Veredelung, Nachfrage und Preis kons
 - Wechsel der Ladenphase (Stoßzeit ändert die Nachfrage),
 - Erreichen der nächsten Ausbaustufe (neue Kunden/Waren/Betriebe),
 - Leerlaufen des Lagers einer Ware durch Verkauf oder vorrangige Verarbeitung (`t_leer`),
+- Auffüllen der globalen Lagerkapazität (danach wird Überschuss verworfen),
 - Ende des Zeitschritts.
 
 Jeder Abschnitt wird mit den obigen Gleichungen exakt berechnet; der Umsatz ist
@@ -146,6 +162,14 @@ Ausgangsmenge der Veredelung. Die Gleichungen und die Tick-/Offline-Konsistenz s
 - `processorCost`, `canBuyProcessor` und `buyProcessor` behandeln Bau und Ausbau; der
   Einkäufer-Rabatt wirkt über `costMultiplier`.
 - `getreide` ist mit `processingOnly` markiert und erscheint im Laden als „Nur Veredelung“.
+- `SUPPLIERS` liefert Waren ohne eigenen Erzeuger. `supplierRate` wird in
+  `rawProductionRate` als laufender Zufluss berücksichtigt; `supplierOnly` kennzeichnet
+  solche Waren, damit sie nicht fälschlich als Hofproduktion erscheinen.
+- `toggleProducerPause`, `toggleProcessorPause` und `toggleSupplierPause` wechseln
+  die Pause einzelner Produktionswege. Pausierte Einheiten liefern 0, behalten aber
+  ihre Stufe und können jederzeit wieder gestartet werden.
+- Das Gewächshaus erzeugt Tomaten, die Suppenküche verarbeitet sie zu Tomatensuppe.
+  Apfelsaft → Apfelessig bleibt ein Beispiel für eine mehrstufige Veredelungskette.
 
 ### Ladenphasen & Kundentypen
 
@@ -158,13 +182,53 @@ Ausgangsmenge der Veredelung. Die Gleichungen und die Tick-/Offline-Konsistenz s
   eine Ware im aktuellen Zeitfenster, `demandRate` multipliziert mit dem Nachfrage-Bonus.
 - `activeCustomerPeaks` liefert die Kundentypen, die gerade Stoßzeit haben (für `CustomerPanel`).
 
+### M3 – Ladenmanagement
+
+- `SHOP_MANAGEMENT` definiert Service, Atmosphäre, Fläche, Regale und Kasse.
+  `buyShopManagement` prüft Freischaltung, Geld und Kosten; `shopManagementCost`
+  berücksichtigt den Einkäufer-Rabatt.
+- `customerSatisfaction` kombiniert Service und Atmosphäre und ist auf 120 % gedeckelt.
+- `managementDemandMultiplier` kombiniert Zufriedenheit, Fläche, aktive Kampagne und
+  Laden-Events. `demandRate` und `computeFlows` verwenden diesen Faktor.
+- `startCampaign` setzt `campaignUntil` auf Spielzeit + 120 Sekunden und kostet 500 €.
+- `startDiscount(state, goodId, percent, durationSeconds)` startet einen Rabatt.
+  Prozent ist auf 75 % und die Dauer auf 3600 Spielsekunden begrenzt.
+  `discountPriceMultiplier` senkt den Preis entsprechend, `discountDemandMultiplier`
+  steigt linear auf ×2 bei 75 % Rabatt. `advance` teilt den Zeitschritt am Ablaufdatum.
+- `ORDERS` definiert Sonderaufträge mit Ware, Menge, Vergütung und Frist.
+  `acceptOrder` startet einen Auftrag, `completeOrder` verbraucht die Ware und vergütet ihn.
+  Abgelaufene Aufträge werden beim Fortschreiten der Simulation entfernt.
+- `MANAGEMENT_EVENTS` läuft in einem festen 600-Sekunden-Zyklus und wirkt ab Stadtladen.
+
+### M5 – Konzern
+
+- `BRANCHES` definiert Standort, Freischaltung, Kosten, Nachfrageprofil und Marktpreis.
+- `ROUTES` verbindet eine Filiale mit einer festen Ware; `routeTransferRate` liefert die
+  Transportmenge pro Sekunde (inkl. Logistik-Forschung).
+- `advance` versorgt Filiallager aus dem zentralen Lager und verkauft danach die Filialnachfrage.
+  Filialumsatz wird mit Löhnen und dem Neugründungsbonus verrechnet.
+- `CONTRACTS` definiert wiederholbare Lieferungen. `deliverContract` verbraucht die
+  Grundmenge aus dem zentralen Lager und zahlt die Vertragsvergütung.
+- `RESEARCH` enthält vier lineare Technologien für Routen, Filialumsatz,
+  Vertragsvergütung und Neugründungsbonus.
+- `prestigeReset` setzt den Spielstand zurück und erhält Neugründungspunkte; der
+  dauerhafte Bonus steigt pro Punkt um 5 %.
+- `MARKET_EVENTS` läuft in einem 600-Sekunden-Zyklus. Ereignisse wirken erst ab der
+  Handelskette und erhöhen die zentrale sowie die Filialnachfrage.
+
 ### Abgeleitete Formeln
 
 ```text
 Preis(Ware)        = Basispreis × (1 + Σ effectPerLevel der Ausbauten mit Effekt priceMultiplier)
+                    × Marktpreisphase (1× / 1,1× / 1,2×)
+                    × Qualitätsmultiplikator
+                    × Warenrabatt (80 % während des Rabatts)
 Nachfrage(Ware)    = baseCustomerDemand(Ware, playTime)
                      × (1 + Σ effectPerLevel Ausbauten mit Effekt demandMultiplier
                           + Σ effectPerLevel Personal mit Effekt demandMultiplier)
+                     × Warenrabatt (1,5× während des Rabatts)
+                     × Kundenzufriedenheit × Kampagnenfaktor × Laden-Event
+                     × (1 + Ladenfläche)
 Produktion(Ware)   = Σ Stufe(Erzeuger) × baseRate
                      × (1 + Σ effectPerLevel Personal mit Effekt productionMultiplier)
                      (0 wenn gesperrt)
@@ -177,6 +241,17 @@ Kosten(Stufe n)    = baseCost × costGrowth^n
                      × max(1 − MAX_COST_DISCOUNT, 1 − Σ effectPerLevel Personal mit Effekt costDiscount)
 Netto-Einnahmen/s  = Bruttoumsatz/s × (1 − Lohnquote)
 Ernte              = BASE_CLICK_YIELD + Σ effectPerLevel der Ausbauten mit Effekt clickYield
+Transport/Route    = Stufe(Route) × baseTransferRate
+                     × (1 + Σ Forschung effectPerLevel routeCapacityMultiplier)
+Filialumsatz/s     = Σ Filialstufe × Nachfrageprofil(Ware) × Marktpreis(Ware)
+                     × Marktpreis-Multiplikator(Filiale)
+                     × (1 + Forschung branchIncomeMultiplier)
+                     × Neugründungsbonus
+Vertragsvergütung  = Grundvergütung × (1 + erfüllte Lieferungen)
+                     × (1 + Forschung contractRewardMultiplier)
+Neugründungsbonus  = 1 + 0,05 × Punkte + Forschung prestigeMultiplier
+Zufriedenheit      = min(120 %, 100 % + 5 % × Service + 3 % × Atmosphäre)
+Kampagne           = 150 % Nachfrage für 120 Spielsekunden nach Start
 Stufe              = höchste Ausbaustufe mit threshold ≤ totalEarned
 Freigeschaltet     = Stufe ≥ unlockLevel (Ware, Betrieb, Teamrolle, Kundentyp)
 ```
@@ -245,23 +320,44 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ```json
 {
-  "schemaVersion": 4,
+  "schemaVersion": 11,
   "savedAt": 1797927914370,
   "state": {
     "money": 12.5,
     "totalEarned": 30,
     "stock": {
       "apfel": 2, "kartoffel": 0, "ei": 0, "honig": 0, "apfelsaft": 0,
-      "milch": 0, "getreide": 0, "kaese": 0, "brot": 0, "gemuese": 0
+      "milch": 0, "getreide": 0, "kaese": 0, "brot": 0, "apfelessig": 0, "gemuese": 0
     },
     "quality": { "apfel": 0, "kartoffel": 0, "ei": 0, "honig": 0, "apfelsaft": 0, "milch": 0, "getreide": 0, "kaese": 0, "brot": 0, "gemuese": 0 },
     "producers": {
       "apfelbaum": 1, "acker": 0, "huehnerstall": 0, "bienenstock": 0,
       "milchkuh": 0, "getreidefeld": 0, "gemuesegarten": 0
     },
-    "processors": { "kelterei": 0, "kaeserei": 0, "backstube": 0 },
-    "upgrades": { "verkaufstheke": 0, "preisschild": 0, "erntekorb": 0 },
+    "processors": { "kelterei": 0, "kaeserei": 0, "backstube": 0, "essigerei": 0 },
+    "upgrades": { "verkaufstheke": 0, "preisschild": 0, "erntekorb": 0, "lagerhalle": 0 },
     "staff": { "verkaeufer": 0, "lagerist": 0, "einkaeufer": 0 },
+    "suppliers": { "grossmarkt": 0 },
+    "management": {
+      "service": 0, "atmosphere": 0, "area": 0, "shelves": 0, "cashRegister": 0
+    },
+    "campaignUntil": 0,
+    "activeOrder": null,
+    "ordersCompleted": { "dorffest": 0, "bistro": 0, "feinkost": 0 },
+    "branches": { "regionalmarkt": 0, "hafenstadt": 0, "hauptstadt": 0 },
+    "branchStock": {
+      "regionalmarkt": {}, "hafenstadt": {}, "hauptstadt": {}
+    },
+    "routes": {
+      "route-regionalmarkt": 0, "route-hafenstadt": 0, "route-hauptstadt": 0
+    },
+    "contracts": {
+      "apfelgrosskunde": 0, "hofkaesevertrag": 0, "edelwarenvertrag": 0
+    },
+    "research": {
+      "logistik": 0, "marketing": 0, "vertragswesen": 0, "unternehmenswissen": 0
+    },
+    "prestige": { "runs": 0, "points": 0 },
     "stats": { "playTime": 42.1, "clicks": 8, "totalSold": 15 }
   }
 }
@@ -278,10 +374,14 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ### Schema-Migration
 
-Aktuell ist `SAVE_SCHEMA_VERSION = 4`. `migrateState` ergänzt schrittweise das Personal-Feld
+Aktuell ist `SAVE_SCHEMA_VERSION = 11`. `migrateState` ergänzt schrittweise das Personal-Feld
 (`staff`, v1 → v2), die Verarbeitungsbetriebe (`processors`, v2 → v3) und die
-Qualitätsstufen (`quality`, v3 → v4) mit Startwerten; danach füllt `sanitizeState` alle
-fehlenden Einzelwerte (Waren, Erzeuger, Betriebe, Qualitätsstufen, Ausbauten, Mitarbeiter)
+Qualitätsstufen (`quality`, v3 → v4), Apfelessig/Essigerei (v4 → v5) und die Lagerhalle
+(v5 → v6), die Konzernfelder (v6 → v7), Ladenmanagement/Aufträge (v7 → v8),
+Zulieferer (v8 → v9), Warenrabatte (v9 → v10) und Produktionspausen (v10 → v11)
+mit Startwerten; danach füllt `sanitizeState` alle
+fehlenden Einzelwerte (Waren, Erzeuger, Betriebe, Qualitätsstufen, Ausbauten, Mitarbeiter,
+Filialen, Routen, Verträge, Forschung und Neugründung)
 auf. Für künftige Versionen:
 
 1. `SAVE_SCHEMA_VERSION` in `save.ts` erhöhen.
@@ -296,7 +396,8 @@ Beispiel: neue Ware + Erzeuger.
 
 1. `types.ts`: ID zur passenden Union ergänzen (`GoodId`, `ProducerId`, …).
 2. `content.ts`: Definition in `GOODS` / `PRODUCERS` / `PROCESSORS` / `QUALITY_TIERS` /
-   `UPGRADES` / `STAFF` / `CUSTOMER_TYPES` / `SHOP_PHASES` / `STAGES` eintragen; bei
+   `UPGRADES` / `STAFF` / `CUSTOMER_TYPES` / `SHOP_PHASES` / `BRANCHES` / `ROUTES` /
+   `CONTRACTS` / `RESEARCH` / `STAGES` eintragen; bei
    freischaltbaren Inhalten das `unlockLevel` setzen (0 = ab Start). Reine Rohwaren erhalten
    `processingOnly: true`.
 3. `engine.ts`: Startwert in `zeroGoodsRecord()`/`zeroProcessorRecord()`/`zeroQualityRecord()` /
@@ -331,14 +432,23 @@ Die Stufenanzeige in `TopBar` und `JourneyPanel` passt sich automatisch an.
 - Tests liegen neben dem Code (`*.test.ts`) und werden mit `npm test` ausgeführt.
 - Vor jedem Abschluss: `npm run typecheck && npm run lint && npm test && npm run build`.
 
-## Bewusste Vereinfachungen (Stand M4, Qualitätsstufen)
+## Bewusste Vereinfachungen (Stand M5)
 
-- Ein Laden, unbegrenztes Lager; Nachfrage aus Kundentypen mit Stoßzeiten, aber ohne Sättigung.
+- Ein Laden mit globaler Lagerkapazität (Basis + Ausbaustufen + Lagerhallen-Ausbau);
+  Nachfrage aus Kundentypen mit Stoßzeiten, aber ohne Sättigung.
 - Personal wirkt linear und dauerhaft; Löhne sind ein gedeckelter Umsatzanteil, keine festen
   Kosten. Der Einkäufer-Rabatt ist gedeckelt und gilt auch für Verarbeitungsbetriebe.
 - Veredelung läuft kontinuierlich mit festen Rezepten (eine Rohware → eine Veredelungsware) und
-  hat Vorrang vor dem Ladenverkauf. Veredelungsketten über mehrere Stufen (verarbeitete Ware
-  als Input eines weiteren Betriebs) sind noch nicht abgebildet.
+  hat Vorrang vor dem Ladenverkauf. Mehrstufige Ketten sind über eine verarbeitete Ware als
+  Input eines weiteren Betriebs möglich (z. B. Apfelsaft → Apfelessig).
+- Filialen haben feste Nachfrageprofile und ein eigenes Lager; Handelsrouten transportieren
+  jeweils genau eine Ware mit einer festen Rate. Vertragslieferungen sind wiederholbar,
+  Forschung ist linear und Prestige setzt den gesamten Fortschritt zurück.
+- Saisonale Ereignisse laufen in einem festen 600-Sekunden-Zyklus; Rivalen, Wettbewerbsdruck,
+  Kartenstandorte und dynamische Routenpreise sind noch nicht abgebildet.
+- Ladenmanagement verwendet feste Stufen für Service, Atmosphäre, Fläche, Regale und Kasse;
+  Kampagnen dauern 120 Spielsekunden, Sonderaufträge haben feste Fristen und Events folgen
+  einem festen 600-Sekunden-Zyklus.
 - Ausbaustufen schalten Waren, Erzeuger, Verarbeitungsbetriebe, Kundentypen und Teamrollen frei;
   weitere Belohnungen und Inhalte folgen.
 - Nur eine aktive Aktion (Äpfel ernten); keine Ingame-Ereignisse oder Zufall.

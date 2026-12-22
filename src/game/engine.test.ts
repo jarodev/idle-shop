@@ -2,28 +2,60 @@ import { describe, expect, it } from 'vitest';
 import { OFFLINE_CAP_SECONDS } from './content';
 import {
   activeCustomerPeaks,
+  acceptOrder,
   advance,
   baseCustomerDemand,
+  branchCost,
+  branchDemandRate,
+  branchIncomeRate,
+  branchStorageCapacity,
   buyProcessor,
+  buySupplier,
   buyProducer,
   buyQuality,
+  buyShopManagement,
+  buyResearch,
+  buyRoute,
   buyStaff,
   buyUpgrade,
+  buyBranch,
   canBuyProcessor,
+  canBuySupplier,
+  canBuyBranch,
   canBuyProducer,
   canBuyQuality,
+  canStartDiscount,
+  canBuyShopManagement,
+  canCompleteOrder,
+  canStartCampaign,
+  canBuyResearch,
+  canDeliverContract,
+  canBuyRoute,
   canBuyStaff,
   canBuyUpgrade,
+  canPrestige,
   clickYield,
   costMultiplier,
   createInitialState,
+  customerSatisfaction,
+  contractAmount,
+  contractReward,
   customersUnlockedAt,
   demandMultiplier,
   demandRate,
+  discountDemandMultiplier,
+  discountPriceMultiplier,
+  discountSecondsLeft,
+  completeOrder,
+  deliverContract,
   getNextStage,
+  getActiveManagementEvent,
+  getTimeUntilNextManagementEvent,
   getShopPhase,
   getStage,
   getStageProgress,
+  getActiveMarketEvent,
+  getTimeUntilNextMarketEvent,
   getTimeUntilNextPhase,
   goodsUnlockedAt,
   harvest,
@@ -33,26 +65,45 @@ import {
   isProcessorUnlocked,
   isProducerUnlocked,
   isQualityUnlocked,
+  isDiscountActive,
   isStaffUnlocked,
+  managementDemandMultiplier,
+  marketEventDemandMultiplier,
   priceMultiplier,
   priceOf,
   qualityCost,
   qualityLevel,
   qualityTier,
+  prestigeMultiplier,
+  prestigePointsAvailable,
+  prestigeReset,
   processedOutputRate,
   processorActualOutput,
   processorCost,
   processorInputRate,
   processorOutputRate,
+  supplierCost,
+  supplierRate,
+  toggleProcessorPause,
+  toggleProducerPause,
+  toggleSupplierPause,
   processorsUnlockedAt,
   producerCost,
   producerOutput,
   productionMultiplier,
   productionRate,
+  researchCost,
   simulateOffline,
+  startDiscount,
+  shopManagementCost,
+  startCampaign,
   staffCost,
   staffUnlockedAt,
+  storageCapacity,
+  storageFillRatio,
+  storageUsed,
   supplyRate,
+  routeTransferRate,
   totalIncomePerSecond,
   upgradeCost,
   wageShare,
@@ -60,14 +111,37 @@ import {
 import type { GameState } from './types';
 
 type StatePatch = Partial<
-  Omit<GameState, 'stock' | 'producers' | 'processors' | 'quality' | 'upgrades' | 'staff' | 'stats'>
+  Omit<
+    GameState,
+    | 'stock'
+    | 'producers'
+    | 'pausedProducers'
+    | 'processors'
+    | 'pausedProcessors'
+    | 'quality'
+    | 'discounts'
+    | 'upgrades'
+    | 'staff'
+    | 'suppliers'
+    | 'pausedSuppliers'
+    | 'management'
+    | 'ordersCompleted'
+    | 'stats'
+  >
 > & {
   stock?: Partial<GameState['stock']>;
   producers?: Partial<GameState['producers']>;
+  pausedProducers?: Partial<GameState['pausedProducers']>;
   processors?: Partial<GameState['processors']>;
+  pausedProcessors?: Partial<GameState['pausedProcessors']>;
   quality?: Partial<GameState['quality']>;
+  discounts?: Partial<GameState['discounts']>;
   upgrades?: Partial<GameState['upgrades']>;
   staff?: Partial<GameState['staff']>;
+  suppliers?: Partial<GameState['suppliers']>;
+  pausedSuppliers?: Partial<GameState['pausedSuppliers']>;
+  management?: Partial<GameState['management']>;
+  ordersCompleted?: Partial<GameState['ordersCompleted']>;
   stats?: Partial<GameState['stats']>;
 };
 
@@ -78,10 +152,17 @@ function withState(patch: StatePatch): GameState {
     ...patch,
     stock: { ...initial.stock, ...patch.stock },
     producers: { ...initial.producers, ...patch.producers },
+    pausedProducers: { ...initial.pausedProducers, ...patch.pausedProducers },
     processors: { ...initial.processors, ...patch.processors },
+    pausedProcessors: { ...initial.pausedProcessors, ...patch.pausedProcessors },
     quality: { ...initial.quality, ...patch.quality },
+    discounts: { ...initial.discounts, ...patch.discounts },
     upgrades: { ...initial.upgrades, ...patch.upgrades },
     staff: { ...initial.staff, ...patch.staff },
+    suppliers: { ...initial.suppliers, ...patch.suppliers },
+    pausedSuppliers: { ...initial.pausedSuppliers, ...patch.pausedSuppliers },
+    management: { ...initial.management, ...patch.management },
+    ordersCompleted: { ...initial.ordersCompleted, ...patch.ordersCompleted },
     stats: { ...initial.stats, ...patch.stats },
   };
 }
@@ -101,8 +182,13 @@ describe('Startzustand', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 0,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
+
     expect(state.producers).toEqual({
       apfelbaum: 0,
       acker: 0,
@@ -111,8 +197,15 @@ describe('Startzustand', () => {
       milchkuh: 0,
       getreidefeld: 0,
       gemuesegarten: 0,
+      gewächshaus: 0,
     });
-    expect(state.processors).toEqual({ kelterei: 0, kaeserei: 0, backstube: 0 });
+    expect(state.processors).toEqual({
+      kelterei: 0,
+      kaeserei: 0,
+      backstube: 0,
+      essigerei: 0,
+      suppenkuche: 0,
+    });
     expect(state.quality).toEqual({
       apfel: 0,
       kartoffel: 0,
@@ -123,14 +216,362 @@ describe('Startzustand', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 0,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
-    expect(state.upgrades).toEqual({ verkaufstheke: 0, preisschild: 0, erntekorb: 0 });
+    expect(state.discounts).toEqual({
+      apfel: { percent: 0, until: 0 },
+      kartoffel: { percent: 0, until: 0 },
+      ei: { percent: 0, until: 0 },
+      honig: { percent: 0, until: 0 },
+      apfelsaft: { percent: 0, until: 0 },
+      milch: { percent: 0, until: 0 },
+      getreide: { percent: 0, until: 0 },
+      kaese: { percent: 0, until: 0 },
+      brot: { percent: 0, until: 0 },
+      apfelessig: { percent: 0, until: 0 },
+      gemuese: { percent: 0, until: 0 },
+      tomate: { percent: 0, until: 0 },
+      tomatensuppe: { percent: 0, until: 0 },
+      gewuerze: { percent: 0, until: 0 },
+    });
+    expect(state.upgrades).toEqual({
+      verkaufstheke: 0,
+      preisschild: 0,
+      erntekorb: 0,
+      lagerhalle: 0,
+    });
+
+    expect(state.branches).toEqual({
+      regionalmarkt: 0,
+      hafenstadt: 0,
+      hauptstadt: 0,
+    });
+    expect(state.routes).toEqual({
+      'route-regionalmarkt': 0,
+      'route-hafenstadt': 0,
+      'route-hauptstadt': 0,
+    });
+    expect(state.branchStock.regionalmarkt.apfel).toBe(0);
+    expect(state.branchStock.hafenstadt.apfel).toBe(0);
+    expect(state.branchStock.hauptstadt.apfel).toBe(0);
+    expect(state.contracts).toEqual({
+      apfelgrosskunde: 0,
+      hofkaesevertrag: 0,
+      edelwarenvertrag: 0,
+    });
+    expect(state.research).toEqual({
+      logistik: 0,
+      marketing: 0,
+      vertragswesen: 0,
+      unternehmenswissen: 0,
+    });
+    expect(state.prestige).toEqual({ runs: 0, points: 0 });
+    expect(state.management).toEqual({
+      service: 0,
+      atmosphere: 0,
+      area: 0,
+      shelves: 0,
+      cashRegister: 0,
+    });
+    expect(state.campaignUntil).toBe(0);
+    expect(state.activeOrder).toBeNull();
+    expect(state.ordersCompleted).toEqual({
+      dorffest: 0,
+      bistro: 0,
+      feinkost: 0,
+    });
     expect(state.staff).toEqual({ verkaeufer: 0, lagerist: 0, einkaeufer: 0 });
+    expect(state.suppliers).toEqual({ grossmarkt: 0 });
     expect(totalIncomePerSecond(state)).toBe(0);
     expect(getStage(state).name).toBe('Hofladen');
     expect(getNextStage(state)?.name).toBe('Wochenmarkt');
     expect(getStageProgress(state)).toBe(0);
+  });
+});
+
+describe('M4 – Erweiterte Hofproduktion', () => {
+  it('schaltet Gewächshaus und Suppenküche frei', () => {
+    const state = withState({ totalEarned: 500_000, money: 100_000 });
+    expect(isProducerUnlocked(state, 'gewächshaus')).toBe(true);
+    expect(isProcessorUnlocked(state, 'suppenkuche')).toBe(true);
+    expect(processorCost(state, 'suppenkuche')).toBe(35_000);
+  });
+
+  describe('Produktionspause', () => {
+    it('pausiert und startet Erzeuger, Betriebe und Zulieferer', () => {
+      const state = withState({
+        producers: { apfelbaum: 1 },
+        processors: { kelterei: 1 },
+        suppliers: { grossmarkt: 1 },
+      });
+
+      const pausedProducer = toggleProducerPause(state, 'apfelbaum');
+      expect(pausedProducer.pausedProducers.apfelbaum).toBe(true);
+      expect(producerOutput(pausedProducer, 'apfelbaum')).toBe(0);
+      expect(toggleProducerPause(pausedProducer, 'apfelbaum').pausedProducers.apfelbaum).toBe(
+        false,
+      );
+
+      const pausedProcessor = toggleProcessorPause(state, 'kelterei');
+      expect(pausedProcessor.pausedProcessors.kelterei).toBe(true);
+      expect(processorOutputRate(pausedProcessor, 'kelterei')).toBe(0);
+
+      const pausedSupplier = toggleSupplierPause(state, 'grossmarkt');
+      expect(pausedSupplier.pausedSuppliers.grossmarkt).toBe(true);
+      expect(supplierRate(pausedSupplier, 'grossmarkt')).toBe(0);
+    });
+
+    it('stoppt die Simulation bei pausierten Produktionswegen', () => {
+      const state = withState({
+        producers: { apfelbaum: 1 },
+        processors: { kelterei: 1 },
+        suppliers: { grossmarkt: 1 },
+        stock: { apfel: 10, gewuerze: 10 },
+        pausedProducers: { apfelbaum: true },
+        pausedProcessors: { kelterei: true },
+        pausedSuppliers: { grossmarkt: true },
+      });
+      const { state: next, summary } = advance(state, 10);
+      expect(summary.goodsProduced.apfel).toBe(0);
+      expect(summary.goodsProduced.apfelsaft).toBe(0);
+      expect(summary.goodsProduced.gewuerze).toBe(0);
+      expect(next.stock.apfel).toBeCloseTo(0);
+      expect(next.stock.gewuerze).toBeCloseTo(10);
+    });
+  });
+
+  it('produziert Tomaten und verarbeitet sie zu Tomatensuppe', () => {
+    const state = withState({
+      totalEarned: 500_000,
+      stock: { tomate: 30 },
+      producers: { gewächshaus: 1 },
+      processors: { suppenkuche: 1 },
+      stats: { playTime: 0 },
+    });
+    expect(processorOutputRate(state, 'suppenkuche')).toBeCloseTo(0.18);
+    expect(processorInputRate(state, 'suppenkuche')).toBeCloseTo(0.54);
+    const { state: next, summary } = advance(state, 10);
+    expect(summary.goodsProduced.tomatensuppe).toBeCloseTo(1.8);
+    expect(summary.goodsSold.tomatensuppe).toBeCloseTo(1.8);
+    expect(next.stock.tomate).toBeCloseTo(27.1);
+    expect(next.stock.tomatensuppe).toBeCloseTo(0);
+  });
+
+  it('liefert Gewürze über den Großmarkt', () => {
+    const state = withState({ totalEarned: 500_000, money: 40_000 });
+    expect(canBuySupplier(state, 'grossmarkt')).toBe(true);
+    const bought = buySupplier(state, 'grossmarkt');
+    expect(bought.suppliers.grossmarkt).toBe(1);
+    expect(supplierCost(bought, 'grossmarkt')).toBeCloseTo(40_000 * 1.85);
+    expect(supplierRate(bought, 'grossmarkt')).toBeCloseTo(0.12);
+    const { state: next, summary } = advance(bought, 10);
+    expect(next.stock.gewuerze).toBeCloseTo(0);
+    expect(summary.goodsProduced.gewuerze).toBeCloseTo(1.2);
+  });
+});
+
+describe('Warenrabatte', () => {
+  it('startet einen Rabatt und erhöht die Nachfrage', () => {
+    const state = withState({ stock: { apfel: 10 } });
+    expect(canStartDiscount(state, 'apfel')).toBe(true);
+    const discounted = startDiscount(state, 'apfel', 0.2, 120);
+    expect(discounted.discounts.apfel).toEqual({ percent: 0.2, until: 120 });
+    expect(isDiscountActive(discounted, 'apfel')).toBe(true);
+    expect(discountSecondsLeft(discounted, 'apfel')).toBeCloseTo(120);
+    expect(discountPriceMultiplier(discounted, 'apfel')).toBeCloseTo(0.8);
+    expect(discountDemandMultiplier(discounted, 'apfel')).toBeCloseTo(1.2666666667);
+    expect(priceOf(discounted, 'apfel')).toBeCloseTo(1.6);
+    expect(demandRate(discounted, 'apfel')).toBeCloseTo(2.5333333333);
+  });
+
+  it('beendet einen Rabatt exakt an der Ablaufgrenze', () => {
+    const state = withState({ stock: { apfel: 1000 } });
+    const discounted = startDiscount(state, 'apfel', 0.2, 120);
+    const { state: next, summary } = advance(discounted, 121);
+    expect(summary.goodsSold.apfel).toBeCloseTo(356.6666667);
+    expect(next.stock.apfel).toBeCloseTo(643.3333333);
+    expect(next.money).toBeCloseTo(636.32);
+    expect(isDiscountActive(next, 'apfel')).toBe(false);
+    expect(discountSecondsLeft(next, 'apfel')).toBe(0);
+    expect(priceOf(next, 'apfel')).toBeCloseTo(2);
+  });
+
+  it('deckt die Nachfrage bei 75 % Rabatt auf 2×', () => {
+    const state = withState({ stock: { apfel: 10 } });
+    const discounted = startDiscount(state, 'apfel', 0.75, 300);
+    expect(discounted.discounts.apfel).toEqual({ percent: 0.75, until: 300 });
+    expect(discountDemandMultiplier(discounted, 'apfel')).toBeCloseTo(2);
+    expect(demandRate(discounted, 'apfel')).toBeCloseTo(4);
+    expect(priceOf(discounted, 'apfel')).toBeCloseTo(0.5);
+
+    expect(startDiscount(state, 'apfel', 1, 300)).toBe(state);
+    expect(startDiscount(state, 'apfel', 0.2, 0)).toBe(state);
+  });
+});
+
+describe('Lagerkapazität', () => {
+  it('berechnet Kapazität, Belegung und Ausbau', () => {
+    const state = withState({
+      stock: { apfel: 10, kartoffel: 5 },
+      upgrades: { lagerhalle: 1 },
+    });
+    expect(storageCapacity(state)).toBe(150);
+    expect(storageUsed(state)).toBe(15);
+    expect(storageFillRatio(state)).toBeCloseTo(0.1);
+
+    const market = withState({ totalEarned: 1_000, upgrades: { lagerhalle: 1 } });
+    expect(storageCapacity(market)).toBe(200);
+  });
+
+  it('kauft die Lagerhalle und erweitert die Kapazität', () => {
+    const state = withState({ money: 500 });
+    const bought = buyUpgrade(state, 'lagerhalle');
+    expect(bought.money).toBe(0);
+    expect(bought.upgrades.lagerhalle).toBe(1);
+    expect(storageCapacity(bought)).toBe(150);
+  });
+
+  it('passt den Verkaufspreis an die Ladenphase an', () => {
+    const state = createInitialState();
+    expect(priceOf(state, 'apfel', 0)).toBeCloseTo(2);
+    expect(priceOf(state, 'apfel', 40)).toBeCloseTo(2.2);
+    expect(priceOf(state, 'apfel', 80)).toBeCloseTo(2.4);
+  });
+
+  it('begrenzt das Lager auf die verfügbare Kapazität', () => {
+    const state = withState({
+      stock: { apfel: 48 },
+      producers: { apfelbaum: 10 },
+    });
+    const { state: next } = advance(state, 10);
+    expect(next.stock.apfel).toBeCloseTo(50);
+    expect(storageUsed(next)).toBeCloseTo(50);
+  });
+});
+
+describe('M5 – Konzern', () => {
+  it('eröffnet Filialen und versorgt sie über Handelsrouten', () => {
+    const state = withState({
+      totalEarned: 10_000_000,
+      money: 3_000_000,
+      stock: { apfel: 100 },
+    });
+    expect(branchCost(state, 'regionalmarkt')).toBe(2_000_000);
+    expect(canBuyBranch(state, 'regionalmarkt')).toBe(true);
+    const branch = buyBranch(state, 'regionalmarkt');
+    expect(branch.money).toBe(1_000_000);
+    expect(branch.branches.regionalmarkt).toBe(1);
+    expect(branchStorageCapacity(branch, 'regionalmarkt')).toBe(100);
+
+    const routed = buyRoute(branch, 'route-regionalmarkt');
+    expect(canBuyRoute(branch, 'route-regionalmarkt')).toBe(true);
+    expect(routed.money).toBe(750_000);
+    expect(routed.routes['route-regionalmarkt']).toBe(1);
+    expect(routeTransferRate(routed, 'route-regionalmarkt')).toBeCloseTo(0.5);
+    expect(branchDemandRate(routed, 'regionalmarkt', 'apfel', 0)).toBeCloseTo(2.4);
+    expect(branchIncomeRate(routed, 0)).toBeCloseTo(40.8);
+
+    const { state: next, summary } = advance(routed, 10);
+    expect(next.stock.apfel).toBeCloseTo(54.8375);
+    expect(next.branchStock.regionalmarkt.apfel).toBeCloseTo(0);
+    expect(summary.goodsSold.apfel).toBeCloseTo(45.1625);
+    expect(next.money).toBeCloseTo(750_090.325);
+  });
+
+  it('liefert Verträge und erforscht Konzernboni', () => {
+    const state = withState({
+      totalEarned: 10_000_000,
+      money: 3_000_000,
+      stock: { apfel: 100 },
+    });
+    expect(contractAmount(state, 'apfelgrosskunde')).toBe(100);
+    expect(contractReward(state, 'apfelgrosskunde')).toBe(50_000);
+    expect(canDeliverContract(state, 'apfelgrosskunde')).toBe(true);
+
+    const delivered = deliverContract(state, 'apfelgrosskunde');
+    expect(delivered.stock.apfel).toBe(0);
+    expect(delivered.money).toBe(3_050_000);
+    expect(delivered.contracts.apfelgrosskunde).toBe(1);
+
+    const researched = buyResearch(delivered, 'logistik');
+    expect(canBuyResearch(delivered, 'logistik')).toBe(true);
+    expect(researched.money).toBe(2_050_000);
+    expect(researched.research.logistik).toBe(1);
+    expect(researchCost(researched, 'logistik')).toBeCloseTo(1_800_000);
+  });
+
+  it('wendet saisonale Ereignisse und Neugründung an', () => {
+    const state = withState({ totalEarned: 10_000_000 });
+    expect(getActiveMarketEvent(0)?.id).toBe('jahrmarkt');
+    expect(getActiveMarketEvent(180)?.id).toBe('stadtfest');
+    expect(getTimeUntilNextMarketEvent(100)).toBeCloseTo(80);
+    expect(marketEventDemandMultiplier(state, 0)).toBeCloseTo(1.2);
+
+    const prestigeState = withState({ totalEarned: 250_000_000 });
+    expect(prestigePointsAvailable(prestigeState)).toBe(1);
+    expect(canPrestige(prestigeState)).toBe(true);
+    const reset = prestigeReset(prestigeState);
+    expect(reset.prestige).toEqual({ runs: 1, points: 1 });
+    expect(prestigeMultiplier(reset)).toBeCloseTo(1.05);
+    expect(reset.totalEarned).toBe(0);
+  });
+});
+
+describe('M3 – Ladenmanagement', () => {
+  it('kauft Service, Atmosphäre und Ladenausbau', () => {
+    const state = withState({
+      totalEarned: 25_000,
+      money: 30_000,
+    });
+    expect(canBuyShopManagement(state, 'service')).toBe(true);
+    expect(shopManagementCost(state, 'service')).toBe(3_000);
+    const serviced = buyShopManagement(state, 'service');
+    expect(serviced.money).toBe(27_000);
+    expect(serviced.management.service).toBe(1);
+    expect(customerSatisfaction(serviced)).toBeCloseTo(1.05);
+
+    const expanded = buyShopManagement(
+      { ...serviced, money: 30_000 },
+      'area',
+    );
+    expect(expanded.management.area).toBe(1);
+    expect(managementDemandMultiplier(expanded, 0)).toBeCloseTo(1.155);
+  });
+
+  it('startet Kampagnen und wendet Laden-Events an', () => {
+    const state = withState({
+      totalEarned: 25_000,
+      money: 1_000,
+    });
+    expect(canStartCampaign(state)).toBe(true);
+    const campaign = startCampaign(state);
+    expect(campaign.money).toBe(500);
+    expect(campaign.campaignUntil).toBe(120);
+    expect(managementDemandMultiplier(campaign, 10)).toBeCloseTo(1.5);
+
+    expect(getActiveManagementEvent(0)?.id).toBe('markttag');
+    expect(getActiveManagementEvent(180)?.id).toBe('dorfjahrmarkt');
+    expect(getTimeUntilNextManagementEvent(100)).toBeCloseTo(80);
+  });
+
+  it('nimmt Sonderaufträge an und liefert sie ab', () => {
+    const state = withState({
+      totalEarned: 25_000,
+      money: 500,
+      stock: { apfel: 50 },
+    });
+    const accepted = acceptOrder(state, 'dorffest');
+    expect(accepted.activeOrder).toEqual({ id: 'dorffest', deadline: 300 });
+    expect(canCompleteOrder(accepted)).toBe(true);
+    const completed = completeOrder(accepted);
+    expect(completed.activeOrder).toBeNull();
+    expect(completed.stock.apfel).toBe(0);
+    expect(completed.money).toBe(750);
+    expect(completed.ordersCompleted.dorffest).toBe(1);
   });
 });
 
@@ -337,7 +778,7 @@ describe('Offline-Fortschritt', () => {
     expect(result.appliedSeconds).toBe(OFFLINE_CAP_SECONDS);
     expect(result.capped).toBe(true);
     expect(result.elapsedSeconds).toBe(elapsed);
-    expect(next.money).toBeCloseTo(2 * 2 * OFFLINE_CAP_SECONDS);
+    expect(next.money).toBeCloseTo(2 * 2.2 * OFFLINE_CAP_SECONDS);
     expect(next).toEqual(advance(state, OFFLINE_CAP_SECONDS).state);
   });
 
@@ -378,7 +819,13 @@ describe('Freischaltungen', () => {
       'kaese',
       'brot',
     ]);
-    expect(goodsUnlockedAt(3).map((good) => good.id)).toEqual(['gemuese']);
+    expect(goodsUnlockedAt(3).map((good) => good.id)).toEqual([
+      'gemuese',
+      'apfelessig',
+      'tomate',
+      'tomatensuppe',
+      'gewuerze',
+    ]);
 
     const market = withState({ totalEarned: 1_000 });
     expect(isGoodUnlocked(market, 'honig')).toBe(true);
@@ -567,7 +1014,7 @@ describe('Kundentypen & Stoßzeiten', () => {
     // 70–80 s Mittag: 2 Äpfel/s (10 s → 20); 80–90 s Feierabend: 3 Äpfel/s (10 s → 30).
     expect(summary.goodsSold.apfel).toBeCloseTo(50);
     expect(next.stock.apfel).toBeCloseTo(50);
-    expect(next.money).toBeCloseTo(100);
+    expect(next.money).toBeCloseTo(116);
     expect(next.stats.playTime).toBeCloseTo(90);
   });
 
@@ -620,7 +1067,10 @@ describe('Veredelung', () => {
       'kaeserei',
       'backstube',
     ]);
-    expect(processorsUnlockedAt(3)).toEqual([]);
+    expect(processorsUnlockedAt(3).map((processor) => processor.id)).toEqual([
+      'essigerei',
+      'suppenkuche',
+    ]);
 
     const start = withState({ money: 100_000 });
     expect(isProcessorUnlocked(start, 'kelterei')).toBe(false);
@@ -793,6 +1243,55 @@ describe('Veredelung', () => {
     expect(stepState.stock.brot).toBeCloseTo(whole.state.stock.brot, 3);
     expect(stepState.stats.totalSold).toBeCloseTo(whole.state.stats.totalSold, 3);
     expect(earned).toBeCloseTo(whole.summary.moneyEarned, 3);
+  });
+});
+
+describe('Veredelungsketten', () => {
+  it('schaltet die Essigerei über Ausbaustufe 3 frei', () => {
+    const stadtladen = withState({ totalEarned: 500_000 });
+    expect(isProcessorUnlocked(stadtladen, 'essigerei')).toBe(true);
+    expect(processorCost(stadtladen, 'essigerei')).toBe(25_000);
+
+    const hofladen = withState({ totalEarned: 0, money: 100_000 });
+    expect(isProcessorUnlocked(hofladen, 'essigerei')).toBe(false);
+    expect(canBuyProcessor(hofladen, 'essigerei')).toBe(false);
+    expect(buyProcessor(hofladen, 'essigerei')).toBe(hofladen);
+  });
+
+  it('verarbeitet Apfelsaft zu Apfelessig (Veredelungskette)', () => {
+    const state = withState({
+      totalEarned: 500_000,
+      stock: { apfelsaft: 50 },
+      processors: { essigerei: 1 },
+      stats: { playTime: 0 },
+    });
+    // Essigerei: 0,1 Apfelessig/s, Bedarf 0,2 Apfelsaft/s. Nachfrage Apfelessig (Stadtkunden) 0,15/s.
+    expect(isGoodUnlocked(state, 'apfelessig')).toBe(true);
+    expect(processorOutputRate(state, 'essigerei')).toBeCloseTo(0.1);
+    expect(processorInputRate(state, 'essigerei')).toBeCloseTo(0.2);
+    expect(demandRate(state, 'apfelessig')).toBeCloseTo(0.328125);
+
+    const { state: next, summary } = advance(state, 10);
+    // 0,1 * 10 = 1 Apfelessig erzeugt; 0,15 * 10 = 1,5 Nachfrage, aber nur 1 vorhanden → 1 verkauft.
+    expect(summary.goodsProduced.apfelessig).toBeCloseTo(1);
+    expect(summary.goodsSold.apfelessig).toBeCloseTo(1);
+    expect(next.stock.apfelessig).toBeCloseTo(0);
+    expect(next.stock.apfelsaft).toBeCloseTo(50 - 2); // 0,2 * 10 verbraucht
+    expect(next.money).toBeCloseTo(1 * 35);
+    expect(summary.goodsSold.apfelsaft).toBeCloseTo(0); // Apfelsaft wird nur verarbeitet, nicht direkt verkauft
+  });
+
+  it('drosselt die Essigerei bei knappem Apfelsaft', () => {
+    const state = withState({
+      totalEarned: 500_000,
+      stock: { apfelsaft: 1 },
+      processors: { essigerei: 1 }, // Bedarf 0,2 Apfelsaft/s
+      stats: { playTime: 0 },
+    });
+    const { state: next, summary } = advance(state, 5);
+    // Nur 1 Apfelsaft im Lager, Bedarf 0,2/s → nach 5 s leer (0,2 * 5 = 1)
+    expect(next.stock.apfelsaft).toBeCloseTo(0);
+    expect(summary.goodsProduced.apfelessig).toBeCloseTo(0.5); // 0,1 * 5 = 0,5
   });
 });
 

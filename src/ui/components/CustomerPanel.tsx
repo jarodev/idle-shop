@@ -12,6 +12,7 @@ import {
 } from '../../game/engine';
 import { formatDuration, formatMoney, formatNumber } from '../../game/format';
 import type { GameState } from '../../game/types';
+import { CollapsiblePanel, PanelSummaryItem } from './CollapsiblePanel';
 
 interface CustomerPanelProps {
   state: GameState;
@@ -29,17 +30,25 @@ export function CustomerPanel({ state }: CustomerPanelProps) {
   );
 
   return (
-    <section className="panel" aria-labelledby="customers-heading">
-      <div className="panel__header">
-        <div>
-          <h2 id="customers-heading" className="panel__title">
-            🧑‍🤝‍🧑 Kunden
-          </h2>
-          <p className="panel__subtitle">
-            Jeder Kundentyp hat eigene Vorlieben. In den Stoßzeiten kaufen sie mehr.
-          </p>
-        </div>
-      </div>
+    <CollapsiblePanel
+      id="customers-heading"
+      title="🧑‍🤝‍🧑 Kunden"
+      subtitle="Jeder Kundentyp hat eigene Vorlieben."
+      summary={
+        <>
+          <PanelSummaryItem label="Aktuelle Ladenphase" value={`${phase.icon} ${phase.name}`} />
+          <PanelSummaryItem
+            label="Aktive Stoßzeiten"
+            value={
+              activePeaks.length > 0
+                ? activePeaks.map((customer) => customer.name).join(', ')
+                : 'Keine'
+            }
+          />
+          <PanelSummaryItem label="Freigeschaltete Kundentypen" value={`${unlockedCustomers.length}`} />
+        </>
+      }
+    >
 
       <div className="phase-banner">
         <div className="phase-banner__head">
@@ -131,6 +140,6 @@ export function CustomerPanel({ state }: CustomerPanelProps) {
           </ul>
         </div>
       )}
-    </section>
+    </CollapsiblePanel>
   );
 }

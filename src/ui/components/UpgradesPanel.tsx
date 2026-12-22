@@ -2,6 +2,7 @@ import { UPGRADES } from '../../game/content';
 import { upgradeCost } from '../../game/engine';
 import { formatBonusPercent, formatMoney, formatNumber } from '../../game/format';
 import type { GameState, UpgradeDefinition, UpgradeId } from '../../game/types';
+import { CollapsiblePanel, PanelSummaryItem } from './CollapsiblePanel';
 
 interface UpgradesPanelProps {
   state: GameState;
@@ -19,22 +20,35 @@ function currentBonusText(state: GameState, upgrade: UpgradeDefinition): string 
       return `Aktuell: ${formatBonusPercent(total)} Nachfrage`;
     case 'clickYield':
       return `Aktuell: +${formatNumber(total)} Äpfel pro Ernte`;
+    case 'storageCapacity':
+      return `Aktuell: +${formatNumber(total)} Lagerplätze`;
   }
 }
 
 export function UpgradesPanel({ state, onBuy }: UpgradesPanelProps) {
+  const levels = UPGRADES.reduce(
+    (total, upgrade) => total + (state.upgrades[upgrade.id] ?? 0),
+    0,
+  );
+  const activeCount = UPGRADES.filter(
+    (upgrade) => (state.upgrades[upgrade.id] ?? 0) > 0,
+  ).length;
+  const affordableCount = UPGRADES.filter(
+    (upgrade) => state.money >= upgradeCost(state, upgrade.id),
+  ).length;
   return (
-    <section className="panel" aria-labelledby="upgrades-heading">
-      <div className="panel__header">
-        <div>
-          <h2 id="upgrades-heading" className="panel__title">
-            🛠️ Ausbau
-          </h2>
-          <p className="panel__subtitle">
-            Verbessere Laden und Werkzeug – die Boni wirken dauerhaft.
-          </p>
-        </div>
-      </div>
+    <CollapsiblePanel
+      id="upgrades-heading"
+      title="🛠️ Ausbau"
+      subtitle="Verbessere Laden und Werkzeug – die Boni wirken dauerhaft."
+      summary={
+        <>
+          <PanelSummaryItem label="Ausgebaute Stufen" value={`${levels}`} />
+          <PanelSummaryItem label="Aktive Ausbauten" value={`${activeCount} von ${UPGRADES.length}`} />
+          <PanelSummaryItem label="Jetzt kaufbar" value={`${affordableCount} Ausbauten`} />
+        </>
+      }
+    >
 
       <div className="card-grid">
         {UPGRADES.map((upgrade) => {
@@ -73,6 +87,6 @@ export function UpgradesPanel({ state, onBuy }: UpgradesPanelProps) {
           );
         })}
       </div>
-    </section>
+    </CollapsiblePanel>
   );
 }

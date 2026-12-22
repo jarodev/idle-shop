@@ -1,17 +1,24 @@
 import {
+  BRANCHES,
+  CONTRACTS,
   GOODS,
   OFFLINE_REPORT_THRESHOLD_SECONDS,
+  ORDERS,
   PROCESSORS,
   PRODUCERS,
   QUALITY_TIERS,
+  RESEARCH,
+  ROUTES,
+  SHOP_MANAGEMENT,
   STAFF,
+  SUPPLIERS,
   UPGRADES,
 } from './content';
 import { createInitialState, simulateOffline, type OfflineResult, type SimulationSummary } from './engine';
-import type { GameState } from './types';
+import type { GameState, OrderId } from './types';
 
 export const SAVE_KEY = 'idle-shop.save';
-export const SAVE_SCHEMA_VERSION = 4;
+export const SAVE_SCHEMA_VERSION = 11;
 
 export interface SaveFile {
   schemaVersion: number;
@@ -61,10 +68,32 @@ export function sanitizeState(input: unknown): GameState | null {
   const initial = createInitialState();
   const stockInput = isRecord(input.stock) ? input.stock : {};
   const qualityInput = isRecord(input.quality) ? input.quality : {};
+  const discountsInput = isRecord(input.discounts) ? input.discounts : {};
   const producersInput = isRecord(input.producers) ? input.producers : {};
+  const pausedProducersInput = isRecord(input.pausedProducers)
+    ? input.pausedProducers
+    : {};
   const processorsInput = isRecord(input.processors) ? input.processors : {};
+  const pausedProcessorsInput = isRecord(input.pausedProcessors)
+    ? input.pausedProcessors
+    : {};
   const upgradesInput = isRecord(input.upgrades) ? input.upgrades : {};
   const staffInput = isRecord(input.staff) ? input.staff : {};
+  const suppliersInput = isRecord(input.suppliers) ? input.suppliers : {};
+  const pausedSuppliersInput = isRecord(input.pausedSuppliers)
+    ? input.pausedSuppliers
+    : {};
+  const branchesInput = isRecord(input.branches) ? input.branches : {};
+  const branchStockInput = isRecord(input.branchStock) ? input.branchStock : {};
+  const routesInput = isRecord(input.routes) ? input.routes : {};
+  const contractsInput = isRecord(input.contracts) ? input.contracts : {};
+  const researchInput = isRecord(input.research) ? input.research : {};
+  const prestigeInput = isRecord(input.prestige) ? input.prestige : {};
+  const managementInput = isRecord(input.management) ? input.management : {};
+  const ordersCompletedInput = isRecord(input.ordersCompleted)
+    ? input.ordersCompleted
+    : {};
+  const activeOrderInput = isRecord(input.activeOrder) ? input.activeOrder : null;
   const statsInput = isRecord(input.stats) ? input.stats : {};
 
   const stock = { ...initial.stock };
@@ -78,9 +107,32 @@ export function sanitizeState(input: unknown): GameState | null {
     );
   }
 
+  const discounts = { ...initial.discounts };
+  for (const good of GOODS) {
+    const discountInput = discountsInput[good.id];
+    if (!isRecord(discountInput)) continue;
+    discounts[good.id] = {
+      percent: Math.min(
+        0.5,
+        readNonNegativeNumber(discountInput.percent, initial.discounts[good.id].percent),
+      ),
+      until: readNonNegativeNumber(
+        discountInput.until,
+        initial.discounts[good.id].until,
+      ),
+    };
+  }
+
   const producers = { ...initial.producers };
   for (const producer of PRODUCERS) {
     producers[producer.id] = readLevel(producersInput[producer.id], initial.producers[producer.id]);
+  }
+
+  const pausedProducers = { ...initial.pausedProducers };
+  for (const producer of PRODUCERS) {
+    const value = pausedProducersInput[producer.id];
+    pausedProducers[producer.id] =
+      typeof value === 'boolean' ? value : initial.pausedProducers[producer.id];
   }
 
   const processors = { ...initial.processors };
@@ -89,6 +141,13 @@ export function sanitizeState(input: unknown): GameState | null {
       processorsInput[processor.id],
       initial.processors[processor.id],
     );
+  }
+
+  const pausedProcessors = { ...initial.pausedProcessors };
+  for (const processor of PROCESSORS) {
+    const value = pausedProcessorsInput[processor.id];
+    pausedProcessors[processor.id] =
+      typeof value === 'boolean' ? value : initial.pausedProcessors[processor.id];
   }
 
   const upgrades = { ...initial.upgrades };
@@ -101,15 +160,117 @@ export function sanitizeState(input: unknown): GameState | null {
     staff[employee.id] = readLevel(staffInput[employee.id], initial.staff[employee.id]);
   }
 
+  const suppliers = { ...initial.suppliers };
+  for (const supplier of SUPPLIERS) {
+    suppliers[supplier.id] = readLevel(
+      suppliersInput[supplier.id],
+      initial.suppliers[supplier.id],
+    );
+  }
+
+  const pausedSuppliers = { ...initial.pausedSuppliers };
+  for (const supplier of SUPPLIERS) {
+    const value = pausedSuppliersInput[supplier.id];
+    pausedSuppliers[supplier.id] =
+      typeof value === 'boolean' ? value : initial.pausedSuppliers[supplier.id];
+  }
+
+  const branches = { ...initial.branches };
+  for (const branch of BRANCHES) {
+    branches[branch.id] = readLevel(
+      branchesInput[branch.id],
+      initial.branches[branch.id],
+    );
+  }
+
+  const branchStock = { ...initial.branchStock };
+  for (const branch of BRANCHES) {
+    const branchStockValue = branchStockInput[branch.id];
+    const stockInput = isRecord(branchStockValue) ? branchStockValue : {};
+    const sanitizedStock = { ...initial.branchStock[branch.id] };
+    for (const good of GOODS) {
+      sanitizedStock[good.id] = readNonNegativeNumber(
+        stockInput[good.id],
+        initial.branchStock[branch.id][good.id],
+      );
+    }
+    branchStock[branch.id] = sanitizedStock;
+  }
+
+  const routes = { ...initial.routes };
+  for (const route of ROUTES) {
+    routes[route.id] = readLevel(routesInput[route.id], initial.routes[route.id]);
+  }
+
+  const contracts = { ...initial.contracts };
+  for (const contract of CONTRACTS) {
+    contracts[contract.id] = readLevel(
+      contractsInput[contract.id],
+      initial.contracts[contract.id],
+    );
+  }
+
+  const research = { ...initial.research };
+  for (const entry of RESEARCH) {
+    research[entry.id] = readLevel(researchInput[entry.id], initial.research[entry.id]);
+  }
+
+  const management = { ...initial.management };
+  for (const entry of SHOP_MANAGEMENT) {
+    management[entry.id] = readLevel(
+      managementInput[entry.id],
+      initial.management[entry.id],
+    );
+  }
+
+  const ordersCompleted = { ...initial.ordersCompleted };
+  for (const order of ORDERS) {
+    ordersCompleted[order.id] = readLevel(
+      ordersCompletedInput[order.id],
+      initial.ordersCompleted[order.id],
+    );
+  }
+
+  const activeOrderId = activeOrderInput?.id;
+  const activeOrder =
+    activeOrderInput &&
+    typeof activeOrderId === 'string' &&
+    ORDERS.some((order) => order.id === activeOrderId) &&
+    typeof activeOrderInput.deadline === 'number' &&
+    Number.isFinite(activeOrderInput.deadline)
+      ? {
+          id: activeOrderId as OrderId,
+          deadline: Math.max(0, activeOrderInput.deadline),
+        }
+      : null;
+
   return {
     money: readNonNegativeNumber(input.money, initial.money),
     totalEarned: readNonNegativeNumber(input.totalEarned, initial.totalEarned),
     stock,
     quality,
+    discounts,
     producers,
+    pausedProducers,
     processors,
+    pausedProcessors,
     upgrades,
     staff,
+    suppliers,
+    pausedSuppliers,
+    branches,
+    branchStock,
+    routes,
+    contracts,
+    research,
+    prestige: {
+      runs: readLevel(prestigeInput.runs, initial.prestige.runs),
+      points: readLevel(prestigeInput.points, initial.prestige.points),
+    },
+    management,
+    campaignUntil: readNonNegativeNumber(input.campaignUntil, initial.campaignUntil),
+    activeOrder,
+    ordersCompleted,
     stats: {
       playTime: readNonNegativeNumber(statsInput.playTime, initial.stats.playTime),
       clicks: readNonNegativeNumber(statsInput.clicks, initial.stats.clicks),
@@ -157,6 +318,135 @@ function migrateState(state: unknown, fromVersion: number): unknown {
         typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
     }
     migrated = { ...migrated, quality };
+  }
+
+  if (fromVersion < 5) {
+    // v5: Apfelessig und die Essigerei kommen dazu; ältere Spielstände starten mit null.
+    const stockInput = isRecord(migrated.stock) ? migrated.stock : {};
+    const qualityInput = isRecord(migrated.quality) ? migrated.quality : {};
+    const processorsInput = isRecord(migrated.processors) ? migrated.processors : {};
+    migrated = {
+      ...migrated,
+      stock: { ...stockInput, apfelessig: stockInput.apfelessig ?? 0 },
+      quality: { ...qualityInput, apfelessig: qualityInput.apfelessig ?? 0 },
+      processors: { ...processorsInput, essigerei: processorsInput.essigerei ?? 0 },
+    };
+  }
+
+  if (fromVersion < 6) {
+    // v6: Die Lagerhalle erweitert die Lagerkapazität.
+    const upgradesInput = isRecord(migrated.upgrades) ? migrated.upgrades : {};
+    migrated = {
+      ...migrated,
+      upgrades: { ...upgradesInput, lagerhalle: upgradesInput.lagerhalle ?? 0 },
+    };
+  }
+
+  if (fromVersion < 7) {
+    // v7: Filialen, Handelsrouten, Verträge, Forschung und Neugründung kommen dazu.
+    const branchesInput = isRecord(migrated.branches) ? migrated.branches : {};
+    const branchStockInput = isRecord(migrated.branchStock) ? migrated.branchStock : {};
+    const routesInput = isRecord(migrated.routes) ? migrated.routes : {};
+    const contractsInput = isRecord(migrated.contracts) ? migrated.contracts : {};
+    const researchInput = isRecord(migrated.research) ? migrated.research : {};
+    const prestigeInput = isRecord(migrated.prestige) ? migrated.prestige : {};
+    migrated = {
+      ...migrated,
+      branches: { ...branchesInput, regionalmarkt: branchesInput.regionalmarkt ?? 0, hafenstadt: branchesInput.hafenstadt ?? 0, hauptstadt: branchesInput.hauptstadt ?? 0 },
+      branchStock: { ...branchStockInput, regionalmarkt: branchStockInput.regionalmarkt ?? {}, hafenstadt: branchStockInput.hafenstadt ?? {}, hauptstadt: branchStockInput.hauptstadt ?? {} },
+      routes: { ...routesInput, 'route-regionalmarkt': routesInput['route-regionalmarkt'] ?? 0, 'route-hafenstadt': routesInput['route-hafenstadt'] ?? 0, 'route-hauptstadt': routesInput['route-hauptstadt'] ?? 0 },
+      contracts: { ...contractsInput, apfelgrosskunde: contractsInput.apfelgrosskunde ?? 0, hofkaesevertrag: contractsInput.hofkaesevertrag ?? 0, edelwarenvertrag: contractsInput.edelwarenvertrag ?? 0 },
+      research: { ...researchInput, logistik: researchInput.logistik ?? 0, marketing: researchInput.marketing ?? 0, vertragswesen: researchInput.vertragswesen ?? 0, unternehmenswissen: researchInput.unternehmenswissen ?? 0 },
+      prestige: { runs: prestigeInput.runs ?? 0, points: prestigeInput.points ?? 0 },
+    };
+  }
+
+  if (fromVersion < 8) {
+    // v8: Ladenmanagement, Kampagnen und Sonderaufträge kommen dazu.
+    const managementInput = isRecord(migrated.management)
+      ? migrated.management
+      : {};
+    const ordersCompletedInput = isRecord(migrated.ordersCompleted)
+      ? migrated.ordersCompleted
+      : {};
+    migrated = {
+      ...migrated,
+      management: {
+        ...managementInput,
+        service: managementInput.service ?? 0,
+        atmosphere: managementInput.atmosphere ?? 0,
+        area: managementInput.area ?? 0,
+        shelves: managementInput.shelves ?? 0,
+        cashRegister: managementInput.cashRegister ?? 0,
+      },
+      campaignUntil: migrated.campaignUntil ?? 0,
+      activeOrder: migrated.activeOrder ?? null,
+      ordersCompleted: {
+        ...ordersCompletedInput,
+        dorffest: ordersCompletedInput.dorffest ?? 0,
+        bistro: ordersCompletedInput.bistro ?? 0,
+        feinkost: ordersCompletedInput.feinkost ?? 0,
+      },
+    };
+  }
+
+  if (fromVersion < 9) {
+    // v9: Zulieferer für Waren ohne eigene Produktion kommen dazu.
+    const suppliersInput = isRecord(migrated.suppliers) ? migrated.suppliers : {};
+    migrated = {
+      ...migrated,
+      suppliers: {
+        ...suppliersInput,
+        grossmarkt: suppliersInput.grossmarkt ?? 0,
+      },
+    };
+  }
+
+  if (fromVersion < 10) {
+    // v10: Temporäre Warenrabatte kommen dazu.
+    migrated = {
+      ...migrated,
+      discounts: {
+        apfel: { percent: 0, until: 0 },
+        kartoffel: { percent: 0, until: 0 },
+        ei: { percent: 0, until: 0 },
+        honig: { percent: 0, until: 0 },
+        apfelsaft: { percent: 0, until: 0 },
+        milch: { percent: 0, until: 0 },
+        getreide: { percent: 0, until: 0 },
+        kaese: { percent: 0, until: 0 },
+        brot: { percent: 0, until: 0 },
+        apfelessig: { percent: 0, until: 0 },
+        gemuese: { percent: 0, until: 0 },
+        tomate: { percent: 0, until: 0 },
+        tomatensuppe: { percent: 0, until: 0 },
+        gewuerze: { percent: 0, until: 0 },
+      },
+    };
+  }
+
+  if (fromVersion < 11) {
+    migrated = {
+      ...migrated,
+      pausedProducers: {
+        apfelbaum: false,
+        acker: false,
+        huehnerstall: false,
+        bienenstock: false,
+        milchkuh: false,
+        getreidefeld: false,
+        gemuesegarten: false,
+        gewächshaus: false,
+      },
+      pausedProcessors: {
+        kelterei: false,
+        kaeserei: false,
+        backstube: false,
+        essigerei: false,
+        suppenkuche: false,
+      },
+      pausedSuppliers: { grossmarkt: false },
+    };
   }
 
   return migrated;

@@ -1,15 +1,31 @@
 import type {
+  BranchDefinition,
+  BranchId,
+  ContractDefinition,
+  ContractId,
   CustomerTypeDefinition,
   CustomerTypeId,
+  ManagementEventDefinition,
   GoodDefinition,
   GoodId,
+  MarketEventDefinition,
   PhaseId,
   ProducerDefinition,
   ProducerId,
   ProcessorDefinition,
   ProcessorId,
+  OrderDefinition,
+  OrderId,
+  ResearchDefinition,
+  ResearchId,
+  RouteDefinition,
+  RouteId,
+  SupplierDefinition,
+  SupplierId,
   QualityTierDefinition,
   ShopPhaseDefinition,
+  ShopManagementDefinition,
+  ShopManagementId,
   StaffDefinition,
   StaffId,
   StageDefinition,
@@ -104,6 +120,39 @@ export const GOODS: readonly GoodDefinition[] = [
     basePrice: 65,
     unlockLevel: 3,
   },
+  {
+    id: 'apfelessig',
+    name: 'Apfelessig',
+    description: 'Gereifter Apfelessig aus hauseigenem Apfelsaft – für die Gourmet-Küche.',
+    icon: '🍾',
+    basePrice: 35,
+    unlockLevel: 3,
+  },
+  {
+    id: 'tomate',
+    name: 'Tomate',
+    description: 'Sonnenreife Tomaten aus dem Gewächshaus.',
+    icon: '🍅',
+    basePrice: 12,
+    unlockLevel: 3,
+  },
+  {
+    id: 'tomatensuppe',
+    name: 'Tomatensuppe',
+    description: 'Eine würzige Hofspezialität aus eigenen Tomaten.',
+    icon: '🥣',
+    basePrice: 48,
+    unlockLevel: 3,
+  },
+  {
+    id: 'gewuerze',
+    name: 'Gewürze',
+    description: 'Ausgewählte Gewürze vom Großmarkt für besondere Rezepte.',
+    icon: '🧂',
+    basePrice: 45,
+    unlockLevel: 3,
+    supplierOnly: true,
+  },
 ];
 
 /** Qualitätsstufen für verkaufbare Waren (ab Dorfladen). */
@@ -142,6 +191,33 @@ export const QUALITY_COST_PER_BASE_PRICE = 60;
 export const QUALITY_MIN_COST = 200;
 /** Kostenfaktor je weiterer Qualitätsstufe. */
 export const QUALITY_COST_GROWTH = 5;
+
+/** Basis-Lagerplatz je Ware. */
+export const BASE_STORAGE_CAPACITY = 50;
+/** Zusätzlicher Lagerplatz je Ausbaustufe. */
+export const STORAGE_CAPACITY_PER_STAGE = 50;
+/** Zusätzlicher Lagerplatz je Lagerhallen-Stufe. */
+export const STORAGE_CAPACITY_PER_UPGRADE = 100;
+/** Zuschlag je späterer Ladenphase für automatische Marktpreise. */
+export const MARKET_PRICE_PHASE_BONUS = 0.1;
+/** Lagerplatz je Filialstufe. */
+export const BRANCH_STORAGE_CAPACITY_PER_LEVEL = 100;
+/** Dauer des saisonalen Ereigniszyklus. */
+export const MARKET_EVENT_CYCLE_SECONDS = 600;
+/** Dauer einer Marketingkampagne in Spielsekunden. */
+export const MARKETING_CAMPAIGN_DURATION_SECONDS = 120;
+/** Kosten einer Marketingkampagne. */
+export const MARKETING_CAMPAIGN_COST = 500;
+/** Nachfrage-Multiplikator einer aktiven Kampagne. */
+export const MARKETING_CAMPAIGN_MULTIPLIER = 1.5;
+/** Dauer des M3-Event-Zyklus. */
+export const MANAGEMENT_EVENT_CYCLE_SECONDS = 600;
+/** Höchster Warenrabatt. */
+export const GOOD_DISCOUNT_MAX_PERCENT = 0.75;
+/** Maximale Nachfrage durch einen Warenrabatt. */
+export const GOOD_DISCOUNT_MAX_DEMAND_MULTIPLIER = 2;
+/** Maximale Dauer eines Warenrabatts in Spielsekunden. */
+export const GOOD_DISCOUNT_MAX_DURATION_SECONDS = 3600;
 
 export const PRODUCERS: readonly ProducerDefinition[] = [
   {
@@ -214,6 +290,16 @@ export const PRODUCERS: readonly ProducerDefinition[] = [
     costGrowth: 1.2,
     baseRate: 0.15,
   },
+  {
+    id: 'gewächshaus',
+    name: 'Gewächshaus',
+    description: 'Erzeugt ganzjährig sonnengereifte Tomaten.',
+    icon: '🪴',
+    goodId: 'tomate',
+    baseCost: 80_000,
+    costGrowth: 1.2,
+    baseRate: 0.25,
+  },
 ];
 
 export const PROCESSORS: readonly ProcessorDefinition[] = [
@@ -256,6 +342,46 @@ export const PROCESSORS: readonly ProcessorDefinition[] = [
     costGrowth: 1.8,
     unlockLevel: 2,
   },
+  {
+    id: 'essigerei',
+    name: 'Essigerei',
+    description: 'Lässt Apfelsaft zu edlem Apfelessig reifen – eine weitere Veredelungsstufe.',
+    icon: '🍶',
+    inputGoodId: 'apfelsaft',
+    outputGoodId: 'apfelessig',
+    inputPerOutput: 2,
+    baseOutputRate: 0.1,
+    baseCost: 25_000,
+    costGrowth: 1.9,
+    unlockLevel: 3,
+  },
+  {
+    id: 'suppenkuche',
+    name: 'Suppenküche',
+    description: 'Verarbeitet Tomaten zu einer beliebten Hofspezialität.',
+    icon: '🍲',
+    inputGoodId: 'tomate',
+    outputGoodId: 'tomatensuppe',
+    inputPerOutput: 3,
+    baseOutputRate: 0.18,
+    baseCost: 35_000,
+    costGrowth: 1.9,
+    unlockLevel: 3,
+  },
+];
+
+export const SUPPLIERS: readonly SupplierDefinition[] = [
+  {
+    id: 'grossmarkt',
+    name: 'Großmarkt',
+    description: 'Liefert Gewürze regelmäßig an den Hofladen.',
+    icon: '🏬',
+    goodId: 'gewuerze',
+    baseCost: 40_000,
+    costGrowth: 1.85,
+    baseRate: 0.12,
+    unlockLevel: 3,
+  },
 ];
 
 export const UPGRADES: readonly UpgradeDefinition[] = [
@@ -288,6 +414,16 @@ export const UPGRADES: readonly UpgradeDefinition[] = [
     costGrowth: 1.8,
     effect: 'clickYield',
     effectPerLevel: 1,
+  },
+  {
+    id: 'lagerhalle',
+    name: 'Lagerhalle',
+    description: 'Erweitert den Lagerplatz für alle Waren.',
+    icon: '🏚️',
+    baseCost: 500,
+    costGrowth: 1.8,
+    effect: 'storageCapacity',
+    effectPerLevel: STORAGE_CAPACITY_PER_UPGRADE,
   },
 ];
 
@@ -327,6 +463,123 @@ export const STAFF: readonly StaffDefinition[] = [
     effectPerLevel: 0.05,
     wageSharePerLevel: 0.03,
     unlockLevel: 2,
+  },
+];
+
+export const SHOP_MANAGEMENT: readonly ShopManagementDefinition[] = [
+  {
+    id: 'service',
+    name: 'Service',
+    description: 'Besserer Service steigert die Kundenzufriedenheit.',
+    icon: '🤝',
+    baseCost: 3_000,
+    costGrowth: 1.75,
+    effect: 'satisfaction',
+    effectPerLevel: 0.05,
+    unlockLevel: 2,
+  },
+  {
+    id: 'atmosphere',
+    name: 'Ladenatmosphäre',
+    description: 'Ein angenehmer Laden macht Kundschaft länger zufrieden.',
+    icon: '✨',
+    baseCost: 4_000,
+    costGrowth: 1.8,
+    effect: 'satisfaction',
+    effectPerLevel: 0.03,
+    unlockLevel: 2,
+  },
+  {
+    id: 'area',
+    name: 'Ladenfläche',
+    description: 'Mehr Fläche erlaubt höhere Nachfrage.',
+    icon: '🏠',
+    baseCost: 5_000,
+    costGrowth: 1.85,
+    effect: 'demandMultiplier',
+    effectPerLevel: 0.1,
+    unlockLevel: 2,
+  },
+  {
+    id: 'shelves',
+    name: 'Regale',
+    description: 'Mehr Regale erhöhen die globale Lagerkapazität.',
+    icon: '🗄️',
+    baseCost: 3_500,
+    costGrowth: 1.8,
+    effect: 'storageCapacity',
+    effectPerLevel: 25,
+    unlockLevel: 2,
+  },
+  {
+    id: 'cashRegister',
+    name: 'Kasse',
+    description: 'Eine moderne Kasse verbessert die Verkaufspreise.',
+    icon: '💳',
+    baseCost: 6_000,
+    costGrowth: 1.9,
+    effect: 'priceMultiplier',
+    effectPerLevel: 0.05,
+    unlockLevel: 2,
+  },
+];
+
+export const ORDERS: readonly OrderDefinition[] = [
+  {
+    id: 'dorffest',
+    name: 'Dorffest-Bestellung',
+    description: 'Liefere Äpfel für den Dorffeststand.',
+    icon: '🎪',
+    goodId: 'apfel',
+    amount: 50,
+    reward: 250,
+    durationSeconds: 300,
+    unlockLevel: 2,
+  },
+  {
+    id: 'bistro',
+    name: 'Bistro-Auftrag',
+    description: 'Liefer frisches Brot an ein Bistro.',
+    icon: '🥖',
+    goodId: 'brot',
+    amount: 30,
+    reward: 2_000,
+    durationSeconds: 420,
+    unlockLevel: 2,
+  },
+  {
+    id: 'feinkost',
+    name: 'Feinkost-Auftrag',
+    description: 'Liefer Apfelessig an einen Feinkosthändler.',
+    icon: '🍾',
+    goodId: 'apfelessig',
+    amount: 20,
+    reward: 10_000,
+    durationSeconds: 600,
+    unlockLevel: 3,
+  },
+];
+
+export const MANAGEMENT_EVENTS: readonly ManagementEventDefinition[] = [
+  {
+    id: 'markttag',
+    name: 'Markttag',
+    description: 'Die Gemeinde kommt zum Markt – mehr Nachfrage und Zufriedenheit.',
+    icon: '🎪',
+    start: 0,
+    end: 180,
+    demandMultiplier: 1.25,
+    satisfactionBonus: 0.05,
+  },
+  {
+    id: 'dorfjahrmarkt',
+    name: 'Dorffahrmarkt',
+    description: 'Ein großes Fest bringt starke Nachfrage und gute Stimmung.',
+    icon: '🎡',
+    start: 180,
+    end: 360,
+    demandMultiplier: 1.5,
+    satisfactionBonus: 0.1,
   },
 ];
 
@@ -380,6 +633,7 @@ export const CUSTOMER_TYPES: readonly CustomerTypeDefinition[] = [
       ei: 0.2,
       apfel: 0.15,
       apfelsaft: 0.15,
+      apfelessig: 0.1,
       kaese: 0.18,
       brot: 0.12,
     },
@@ -397,10 +651,211 @@ export const CUSTOMER_TYPES: readonly CustomerTypeDefinition[] = [
       kartoffel: 0.3,
       honig: 0.15,
       apfelsaft: 0.2,
+      apfelessig: 0.15,
+      tomate: 0.25,
+      tomatensuppe: 0.2,
+      gewuerze: 0.12,
       kaese: 0.3,
       brot: 0.25,
     },
     peak: { phaseId: 'mittag', multiplier: 1.5 },
+  },
+];
+
+export const BRANCHES: readonly BranchDefinition[] = [
+  {
+    id: 'regionalmarkt',
+    name: 'Regionalmarkt',
+    description: 'Eine zweite Verkaufsfläche mit eigener Nachfrage nach Hofwaren.',
+    icon: '🏘️',
+    baseCost: 2_000_000,
+    costGrowth: 1.8,
+    unlockLevel: 4,
+    demand: {
+      apfel: 2,
+      kartoffel: 1,
+      ei: 0.6,
+      honig: 0.4,
+      apfelsaft: 0.3,
+      brot: 0.4,
+    },
+    marketMultiplier: 1,
+  },
+  {
+    id: 'hafenstadt',
+    name: 'Hafenstadt-Filiale',
+    description: 'Eine lebhafte Filiale für Milch, Käse und hochwertige Waren.',
+    icon: '⚓',
+    baseCost: 8_000_000,
+    costGrowth: 1.85,
+    unlockLevel: 4,
+    demand: {
+      milch: 1,
+      kaese: 0.5,
+      brot: 0.6,
+      honig: 0.35,
+      apfelsaft: 0.4,
+      gemuese: 0.25,
+    },
+    marketMultiplier: 1.15,
+  },
+  {
+    id: 'hauptstadt',
+    name: 'Hauptstadt-Filiale',
+    description: 'Die größte Filiale mit hoher Nachfrage nach Premiumwaren.',
+    icon: '🏙️',
+    baseCost: 50_000_000,
+    costGrowth: 1.9,
+    unlockLevel: 5,
+    demand: {
+      gemuese: 1,
+      kaese: 0.8,
+      apfelessig: 0.5,
+      brot: 0.7,
+      honig: 0.6,
+      apfelsaft: 0.5,
+    },
+    marketMultiplier: 1.35,
+  },
+];
+
+export const ROUTES: readonly RouteDefinition[] = [
+  {
+    id: 'route-regionalmarkt',
+    branchId: 'regionalmarkt',
+    name: 'Regionalroute',
+    description: 'Liefert Äpfel an den Regionalmarkt.',
+    icon: '🛣️',
+    goodId: 'apfel',
+    baseCost: 250_000,
+    costGrowth: 1.75,
+    baseTransferRate: 0.5,
+    unlockLevel: 4,
+  },
+  {
+    id: 'route-hafenstadt',
+    branchId: 'hafenstadt',
+    name: 'Hafenroute',
+    description: 'Liefert Milch an die Hafenstadt-Filiale.',
+    icon: '🚢',
+    goodId: 'milch',
+    baseCost: 1_000_000,
+    costGrowth: 1.8,
+    baseTransferRate: 0.25,
+    unlockLevel: 4,
+  },
+  {
+    id: 'route-hauptstadt',
+    branchId: 'hauptstadt',
+    name: 'Konzernroute',
+    description: 'Liefert Käse an die Hauptstadt-Filiale.',
+    icon: '🚛',
+    goodId: 'kaese',
+    baseCost: 10_000_000,
+    costGrowth: 1.85,
+    baseTransferRate: 0.15,
+    unlockLevel: 5,
+  },
+];
+
+export const CONTRACTS: readonly ContractDefinition[] = [
+  {
+    id: 'apfelgrosskunde',
+    name: 'Apfel-Großkunde',
+    description: 'Liefer 100 Äpfel für eine feste Vergütung.',
+    icon: '📦',
+    goodId: 'apfel',
+    amount: 100,
+    reward: 50_000,
+    unlockLevel: 4,
+  },
+  {
+    id: 'hofkaesevertrag',
+    name: 'Hofkäse-Vertrag',
+    description: 'Liefer 50 Käse an eine regionale Hotelkette.',
+    icon: '🧀',
+    goodId: 'kaese',
+    amount: 50,
+    reward: 200_000,
+    unlockLevel: 4,
+  },
+  {
+    id: 'edelwarenvertrag',
+    name: 'Edelwaren-Vertrag',
+    description: 'Liefer 20 Apfelessig an einen Feinkosthändler.',
+    icon: '🍾',
+    goodId: 'apfelessig',
+    amount: 20,
+    reward: 1_000_000,
+    unlockLevel: 5,
+  },
+];
+
+export const RESEARCH: readonly ResearchDefinition[] = [
+  {
+    id: 'logistik',
+    name: 'Logistiknetz',
+    description: 'Erhöht die Transportmenge aller Handelsrouten.',
+    icon: '🗺️',
+    effect: 'routeCapacityMultiplier',
+    effectPerLevel: 0.15,
+    baseCost: 1_000_000,
+    costGrowth: 1.8,
+    unlockLevel: 4,
+  },
+  {
+    id: 'marketing',
+    name: 'Marktforschung',
+    description: 'Erhöht den Umsatz aller Filialen.',
+    icon: '📈',
+    effect: 'branchIncomeMultiplier',
+    effectPerLevel: 0.1,
+    baseCost: 1_500_000,
+    costGrowth: 1.85,
+    unlockLevel: 4,
+  },
+  {
+    id: 'vertragswesen',
+    name: 'Vertragswesen',
+    description: 'Erhöht die Vergütung aller Lieferverträge.',
+    icon: '📑',
+    effect: 'contractRewardMultiplier',
+    effectPerLevel: 0.2,
+    baseCost: 2_000_000,
+    costGrowth: 1.9,
+    unlockLevel: 4,
+  },
+  {
+    id: 'unternehmenswissen',
+    name: 'Unternehmenswissen',
+    description: 'Erhöht den dauerhaften Neugründungsbonus.',
+    icon: '🎓',
+    effect: 'prestigeMultiplier',
+    effectPerLevel: 0.1,
+    baseCost: 20_000_000,
+    costGrowth: 2,
+    unlockLevel: 5,
+  },
+];
+
+export const MARKET_EVENTS: readonly MarketEventDefinition[] = [
+  {
+    id: 'jahrmarkt',
+    name: 'Jahrmarkt',
+    description: 'Alle Märkte fragen 20 % mehr Ware nach.',
+    icon: '🎡',
+    start: 0,
+    end: 180,
+    demandMultiplier: 1.2,
+  },
+  {
+    id: 'stadtfest',
+    name: 'Stadtfest',
+    description: 'Ein großes Fest steigert die Nachfrage um 40 %.',
+    icon: '🎉',
+    start: 180,
+    end: 360,
+    demandMultiplier: 1.4,
   },
 ];
 
@@ -472,6 +927,37 @@ export const UPGRADE_BY_ID: Record<UpgradeId, UpgradeDefinition> = Object.fromEn
 export const STAFF_BY_ID: Record<StaffId, StaffDefinition> = Object.fromEntries(
   STAFF.map((staff) => [staff.id, staff]),
 ) as Record<StaffId, StaffDefinition>;
+
+export const SUPPLIER_BY_ID: Record<SupplierId, SupplierDefinition> = Object.fromEntries(
+  SUPPLIERS.map((supplier) => [supplier.id, supplier]),
+) as Record<SupplierId, SupplierDefinition>;
+
+export const SHOP_MANAGEMENT_BY_ID: Record<
+  ShopManagementId,
+  ShopManagementDefinition
+> = Object.fromEntries(
+  SHOP_MANAGEMENT.map((entry) => [entry.id, entry]),
+) as Record<ShopManagementId, ShopManagementDefinition>;
+
+export const ORDER_BY_ID: Record<OrderId, OrderDefinition> = Object.fromEntries(
+  ORDERS.map((order) => [order.id, order]),
+) as Record<OrderId, OrderDefinition>;
+
+export const BRANCH_BY_ID: Record<BranchId, BranchDefinition> = Object.fromEntries(
+  BRANCHES.map((branch) => [branch.id, branch]),
+) as Record<BranchId, BranchDefinition>;
+
+export const ROUTE_BY_ID: Record<RouteId, RouteDefinition> = Object.fromEntries(
+  ROUTES.map((route) => [route.id, route]),
+) as Record<RouteId, RouteDefinition>;
+
+export const CONTRACT_BY_ID: Record<ContractId, ContractDefinition> = Object.fromEntries(
+  CONTRACTS.map((contract) => [contract.id, contract]),
+) as Record<ContractId, ContractDefinition>;
+
+export const RESEARCH_BY_ID: Record<ResearchId, ResearchDefinition> = Object.fromEntries(
+  RESEARCH.map((research) => [research.id, research]),
+) as Record<ResearchId, ResearchDefinition>;
 
 export const SHOP_PHASE_BY_ID: Record<PhaseId, ShopPhaseDefinition> = Object.fromEntries(
   SHOP_PHASES.map((phase) => [phase.id, phase]),

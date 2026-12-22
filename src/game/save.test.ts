@@ -41,7 +41,10 @@ describe('Serialisierung', () => {
     state.stock.apfelsaft = 2;
     state.producers.apfelbaum = 3;
     state.processors.kelterei = 2;
+    state.processors.essigerei = 1;
     state.quality.apfel = 1;
+    state.quality.apfelessig = 2;
+    state.stock.apfelessig = 5;
     state.upgrades.preisschild = 2;
     state.stats.clicks = 42;
 
@@ -100,7 +103,11 @@ describe('Validierung des Spielzustands', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 0,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
     expect(state?.producers).toEqual({
       apfelbaum: 2,
@@ -110,8 +117,15 @@ describe('Validierung des Spielzustands', () => {
       milchkuh: 0,
       getreidefeld: 0,
       gemuesegarten: 0,
+      gewächshaus: 0,
     });
-    expect(state?.processors).toEqual({ kelterei: 0, kaeserei: 0, backstube: 0 });
+    expect(state?.processors).toEqual({
+      kelterei: 0,
+      kaeserei: 0,
+      backstube: 0,
+      essigerei: 0,
+      suppenkuche: 0,
+    });
     expect(state?.quality).toEqual({
       apfel: 0,
       kartoffel: 0,
@@ -122,10 +136,20 @@ describe('Validierung des Spielzustands', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 0,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
-    expect(state?.upgrades).toEqual({ verkaufstheke: 0, preisschild: 0, erntekorb: 0 });
+    expect(state?.upgrades).toEqual({
+      verkaufstheke: 0,
+      preisschild: 0,
+      erntekorb: 0,
+      lagerhalle: 0,
+    });
     expect(state?.staff).toEqual({ verkaeufer: 0, lagerist: 0, einkaeufer: 0 });
+    expect(state?.suppliers).toEqual({ grossmarkt: 0 });
     expect(state?.stats).toEqual({ playTime: 0, clicks: 0, totalSold: 0 });
   });
 
@@ -157,7 +181,11 @@ describe('Validierung des Spielzustands', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 0,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
     expect(parsed?.state.producers).toEqual({
       apfelbaum: 3,
@@ -167,10 +195,17 @@ describe('Validierung des Spielzustands', () => {
       milchkuh: 0,
       getreidefeld: 0,
       gemuesegarten: 0,
+      gewächshaus: 0,
     });
     // Migration v1 → v3: Personal und Betriebe starten mit null Stufen.
     expect(parsed?.state.staff).toEqual({ verkaeufer: 0, lagerist: 0, einkaeufer: 0 });
-    expect(parsed?.state.processors).toEqual({ kelterei: 0, kaeserei: 0, backstube: 0 });
+    expect(parsed?.state.processors).toEqual({
+      kelterei: 0,
+      kaeserei: 0,
+      backstube: 0,
+      essigerei: 0,
+      suppenkuche: 0,
+    });
     // Migration v1 → v4: Qualitätsstufen starten auf Standard (0).
     expect(parsed?.state.quality).toEqual({
       apfel: 0,
@@ -182,7 +217,11 @@ describe('Validierung des Spielzustands', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 0,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
   });
 
@@ -214,18 +253,193 @@ describe('Validierung des Spielzustands', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 0,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
+  });
+
+  it('migriert Spielstände der Version 4 auf Apfelessig und Essigerei', () => {
+    const initial = createInitialState();
+    const stock: Partial<typeof initial.stock> = { ...initial.stock };
+    const quality: Partial<typeof initial.quality> = { ...initial.quality };
+    const processors: Partial<typeof initial.processors> = { ...initial.processors };
+    delete stock.apfelessig;
+    delete quality.apfelessig;
+    delete processors.essigerei;
+
+    const saved = JSON.stringify({
+      schemaVersion: 4,
+      savedAt: T0,
+      state: {
+        ...initial,
+        stock: { ...stock, apfelsaft: 12 },
+        quality: { ...quality, apfelsaft: 1 },
+        processors: { ...processors, kelterei: 2 },
+      },
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed?.state.stock.apfelessig).toBe(0);
+    expect(parsed?.state.stock.apfelsaft).toBe(12);
+    expect(parsed?.state.quality.apfelessig).toBe(0);
+    expect(parsed?.state.quality.apfelsaft).toBe(1);
+    expect(parsed?.state.processors.essigerei).toBe(0);
+    expect(parsed?.state.processors.kelterei).toBe(2);
+  });
+
+  it('migriert Spielstände der Version 5 auf die Lagerhalle', () => {
+    const initial = createInitialState();
+    const upgrades: Partial<typeof initial.upgrades> = { ...initial.upgrades };
+    delete upgrades.lagerhalle;
+
+    const saved = JSON.stringify({
+      schemaVersion: 5,
+      savedAt: T0,
+      state: {
+        ...initial,
+        upgrades: { ...upgrades, preisschild: 2 },
+      },
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed?.state.upgrades.lagerhalle).toBe(0);
+    expect(parsed?.state.upgrades.preisschild).toBe(2);
+  });
+
+  it('migriert Spielstände der Version 6 auf Konzernfelder', () => {
+    const initial = createInitialState();
+    const legacyState: Partial<typeof initial> = { ...initial };
+    delete legacyState.branches;
+    delete legacyState.branchStock;
+    delete legacyState.routes;
+    delete legacyState.contracts;
+    delete legacyState.research;
+    delete legacyState.prestige;
+
+    const saved = JSON.stringify({
+      schemaVersion: 6,
+      savedAt: T0,
+      state: legacyState,
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed?.state.branches).toEqual({
+      regionalmarkt: 0,
+      hafenstadt: 0,
+      hauptstadt: 0,
+    });
+    expect(parsed?.state.branchStock.regionalmarkt.apfel).toBe(0);
+    expect(parsed?.state.routes).toEqual({
+      'route-regionalmarkt': 0,
+      'route-hafenstadt': 0,
+      'route-hauptstadt': 0,
+    });
+    expect(parsed?.state.contracts).toEqual({
+      apfelgrosskunde: 0,
+      hofkaesevertrag: 0,
+      edelwarenvertrag: 0,
+    });
+    expect(parsed?.state.research).toEqual({
+      logistik: 0,
+      marketing: 0,
+      vertragswesen: 0,
+      unternehmenswissen: 0,
+    });
+    expect(parsed?.state.prestige).toEqual({ runs: 0, points: 0 });
+  });
+
+  it('migriert Spielstände der Version 7 auf Ladenmanagement', () => {
+    const initial = createInitialState();
+    const legacyState: Partial<typeof initial> = { ...initial };
+    delete legacyState.management;
+    delete legacyState.campaignUntil;
+    delete legacyState.activeOrder;
+    delete legacyState.ordersCompleted;
+
+    const saved = JSON.stringify({
+      schemaVersion: 7,
+      savedAt: T0,
+      state: legacyState,
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed?.state.management).toEqual({
+      service: 0,
+      atmosphere: 0,
+      area: 0,
+      shelves: 0,
+      cashRegister: 0,
+    });
+    expect(parsed?.state.campaignUntil).toBe(0);
+    expect(parsed?.state.activeOrder).toBeNull();
+    expect(parsed?.state.ordersCompleted).toEqual({
+      dorffest: 0,
+      bistro: 0,
+      feinkost: 0,
+    });
+  });
+
+  it('migriert Spielstände der Version 8 auf Zulieferer', () => {
+    const initial = createInitialState();
+    const legacyState: Partial<typeof initial> = { ...initial };
+    delete legacyState.suppliers;
+
+    const saved = JSON.stringify({
+      schemaVersion: 8,
+      savedAt: T0,
+      state: legacyState,
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed?.state.suppliers).toEqual({ grossmarkt: 0 });
+  });
+
+  it('migriert Spielstände der Version 9 auf Warenrabatte', () => {
+    const initial = createInitialState();
+    const legacyState: Partial<typeof initial> = { ...initial };
+    delete legacyState.discounts;
+
+    const saved = JSON.stringify({
+      schemaVersion: 9,
+      savedAt: T0,
+      state: legacyState,
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed?.state.discounts.apfel).toEqual({ percent: 0, until: 0 });
+    expect(parsed?.state.discounts.gewuerze).toEqual({ percent: 0, until: 0 });
+  });
+
+  it('migriert Spielstände der Version 10 auf Produktionspausen', () => {
+    const initial = createInitialState();
+    const legacyState: Partial<typeof initial> = { ...initial };
+    delete legacyState.pausedProducers;
+    delete legacyState.pausedProcessors;
+    delete legacyState.pausedSuppliers;
+
+    const saved = JSON.stringify({
+      schemaVersion: 10,
+      savedAt: T0,
+      state: legacyState,
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed?.state.pausedProducers.apfelbaum).toBe(false);
+    expect(parsed?.state.pausedProcessors.kelterei).toBe(false);
+    expect(parsed?.state.pausedSuppliers.grossmarkt).toBe(false);
   });
 
   it('bereinigt ungültige Werte', () => {
     const state = sanitizeState({
       money: -10,
       totalEarned: 'viel',
-      stock: { apfel: -3, kartoffel: 2.5, ei: 'x', apfelsaft: 1.5 },
+      stock: { apfel: -3, kartoffel: 2.5, ei: 'x', apfelsaft: 1.5, apfelessig: 4.5 },
       producers: { apfelbaum: 2.9, acker: -1, huehnerstall: Number.NaN, getreidefeld: 2.2 },
-      processors: { kelterei: 1.9, kaeserei: -2, backstube: 'x' },
-      quality: { apfel: 9, kartoffel: -1, ei: 'x' },
+      processors: { kelterei: 1.9, kaeserei: -2, backstube: 'x', essigerei: 3.7 },
+      quality: { apfel: 9, kartoffel: -1, ei: 'x', apfelessig: 2 },
       upgrades: { preisschild: 1.7, erntekorb: Number.POSITIVE_INFINITY },
       staff: { verkaeufer: 2.9, lagerist: -1, einkaeufer: 'x' },
       stats: { playTime: 12.5, clicks: -4, totalSold: 9 },
@@ -244,7 +458,11 @@ describe('Validierung des Spielzustands', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 4.5,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
     expect(state?.producers).toEqual({
       apfelbaum: 2,
@@ -254,10 +472,22 @@ describe('Validierung des Spielzustands', () => {
       milchkuh: 0,
       getreidefeld: 2,
       gemuesegarten: 0,
+      gewächshaus: 0,
     });
-    expect(state?.processors).toEqual({ kelterei: 1, kaeserei: 0, backstube: 0 });
-    expect(state?.quality).toEqual({ apfel: 2, kartoffel: 0, ei: 0, honig: 0, apfelsaft: 0, milch: 0, getreide: 0, kaese: 0, brot: 0, gemuese: 0 });
-    expect(state?.upgrades).toEqual({ verkaufstheke: 0, preisschild: 1, erntekorb: 0 });
+    expect(state?.processors).toEqual({
+      kelterei: 1,
+      kaeserei: 0,
+      backstube: 0,
+      essigerei: 3,
+      suppenkuche: 0,
+    });
+    expect(state?.quality).toEqual({ apfel: 2, kartoffel: 0, ei: 0, honig: 0, apfelsaft: 0, milch: 0, getreide: 0, kaese: 0, brot: 0, apfelessig: 2, gemuese: 0, tomate: 0, tomatensuppe: 0, gewuerze: 0 });
+    expect(state?.upgrades).toEqual({
+      verkaufstheke: 0,
+      preisschild: 1,
+      erntekorb: 0,
+      lagerhalle: 0,
+    });
     expect(state?.staff).toEqual({ verkaeufer: 2, lagerist: 0, einkaeufer: 0 });
     expect(state?.stats).toEqual({ playTime: 12.5, clicks: 0, totalSold: 9 });
   });
@@ -280,7 +510,13 @@ describe('Validierung des Spielzustands', () => {
     const parsed = parseSave(saved, T0);
     expect(parsed?.state.staff).toEqual({ verkaeufer: 2, lagerist: 1, einkaeufer: 0 });
     // Migration v2 → v3: Betriebe kommen dazu und starten auf Stufe 0.
-    expect(parsed?.state.processors).toEqual({ kelterei: 0, kaeserei: 0, backstube: 0 });
+    expect(parsed?.state.processors).toEqual({
+      kelterei: 0,
+      kaeserei: 0,
+      backstube: 0,
+      essigerei: 0,
+      suppenkuche: 0,
+    });
     expect(parsed?.state.quality).toEqual({
       apfel: 0,
       kartoffel: 0,
@@ -291,7 +527,11 @@ describe('Validierung des Spielzustands', () => {
       getreide: 0,
       kaese: 0,
       brot: 0,
+      apfelessig: 0,
       gemuese: 0,
+      tomate: 0,
+      tomatensuppe: 0,
+      gewuerze: 0,
     });
   });
 
@@ -314,11 +554,11 @@ describe('Speichern und Laden im Browser-Speicher', () => {
 
     const loaded = loadGame(T0 + 3600 * 1000, storage);
     expect(loaded).not.toBeNull();
-    // 4 Apfelbäume = 2 Äpfel/s = 4 €/s -> 3600 s = 14.400 €.
-    expect(loaded?.state.money).toBeCloseTo(14_405);
+    // 4 Apfelbäume = 2 Äpfel/s; der Marktpreis beträgt über 120 s durchschnittlich 2,2 €.
+    expect(loaded?.state.money).toBeCloseTo(15_845);
     expect(loaded?.offline?.elapsedSeconds).toBe(3600);
     expect(loaded?.offline?.capped).toBe(false);
-    expect(loaded?.offline?.summary.moneyEarned).toBeCloseTo(14_400);
+    expect(loaded?.offline?.summary.moneyEarned).toBeCloseTo(15_840);
   });
 
   it('zeigt bei kurzer Abwesenheit keine Meldung, rechnet aber nach', () => {
@@ -351,7 +591,7 @@ describe('Speichern und Laden im Browser-Speicher', () => {
     const loaded = loadGame(T0 + (OFFLINE_CAP_SECONDS + 7200) * 1000, storage);
     expect(loaded?.offline?.capped).toBe(true);
     expect(loaded?.offline?.appliedSeconds).toBe(OFFLINE_CAP_SECONDS);
-    expect(loaded?.state.money).toBeCloseTo(2 * 2 * OFFLINE_CAP_SECONDS);
+    expect(loaded?.state.money).toBeCloseTo(2 * 2.2 * OFFLINE_CAP_SECONDS);
   });
 
   it('liefert null bei fehlendem, defektem oder zu neuem Spielstand', () => {

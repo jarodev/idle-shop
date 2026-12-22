@@ -2,24 +2,45 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { OFFLINE_CAP_SECONDS } from '../game/content';
 import {
   advance,
+  acceptOrder,
+  buyBranch,
   buyProcessor,
   buyProducer,
   buyQuality,
+  buyShopManagement,
+  buyResearch,
+  buyRoute,
   buyStaff,
+  buySupplier,
   buyUpgrade,
+  completeOrder,
   createInitialState,
   getStage,
   harvest,
+  deliverContract,
+  prestigeReset,
+  startCampaign,
+  startDiscount,
+  toggleProducerPause,
+  toggleProcessorPause,
+  toggleSupplierPause,
   type OfflineResult,
 } from '../game/engine';
-import { clearGame, loadGame, saveGame } from '../game/save';
+import { clearGame, loadGame, parseSave, saveGame, serializeSave } from '../game/save';
 import type {
   GameState,
+  BranchId,
+  ContractId,
   GoodId,
+  OrderId,
   ProducerId,
   ProcessorId,
+  ResearchId,
+  RouteId,
   StaffId,
+  SupplierId,
   StageDefinition,
+  ShopManagementId,
   UpgradeId,
 } from '../game/types';
 
@@ -43,9 +64,24 @@ type UiAction =
   | { type: 'buyProducer'; producerId: ProducerId }
   | { type: 'buyProcessor'; processorId: ProcessorId }
   | { type: 'buyQuality'; goodId: GoodId }
+  | { type: 'startDiscount'; goodId: GoodId; percent: number; durationSeconds: number }
   | { type: 'buyUpgrade'; upgradeId: UpgradeId }
   | { type: 'buyStaff'; staffId: StaffId }
+  | { type: 'buySupplier'; supplierId: SupplierId }
+  | { type: 'toggleProducerPause'; producerId: ProducerId }
+  | { type: 'toggleProcessorPause'; processorId: ProcessorId }
+  | { type: 'toggleSupplierPause'; supplierId: SupplierId }
+  | { type: 'buyShopManagement'; managementId: ShopManagementId }
+  | { type: 'startCampaign' }
+  | { type: 'acceptOrder'; orderId: OrderId }
+  | { type: 'completeOrder' }
+  | { type: 'buyBranch'; branchId: BranchId }
+  | { type: 'buyRoute'; routeId: RouteId }
+  | { type: 'deliverContract'; contractId: ContractId }
+  | { type: 'buyResearch'; researchId: ResearchId }
+  | { type: 'prestige' }
   | { type: 'dismissStageUp' }
+  | { type: 'load'; game: GameState }
   | { type: 'reset'; game: GameState };
 
 function uiReducer(ui: UiState, action: UiAction): UiState {
@@ -64,12 +100,45 @@ function uiReducer(ui: UiState, action: UiAction): UiState {
       return { ...ui, game: buyProcessor(ui.game, action.processorId) };
     case 'buyQuality':
       return { ...ui, game: buyQuality(ui.game, action.goodId) };
+    case 'startDiscount':
+      return {
+        ...ui,
+        game: startDiscount(ui.game, action.goodId, action.percent, action.durationSeconds),
+      };
     case 'buyUpgrade':
       return { ...ui, game: buyUpgrade(ui.game, action.upgradeId) };
     case 'buyStaff':
       return { ...ui, game: buyStaff(ui.game, action.staffId) };
+    case 'buySupplier':
+      return { ...ui, game: buySupplier(ui.game, action.supplierId) };
+    case 'toggleProducerPause':
+      return { ...ui, game: toggleProducerPause(ui.game, action.producerId) };
+    case 'toggleProcessorPause':
+      return { ...ui, game: toggleProcessorPause(ui.game, action.processorId) };
+    case 'toggleSupplierPause':
+      return { ...ui, game: toggleSupplierPause(ui.game, action.supplierId) };
+    case 'buyShopManagement':
+      return { ...ui, game: buyShopManagement(ui.game, action.managementId) };
+    case 'startCampaign':
+      return { ...ui, game: startCampaign(ui.game) };
+    case 'acceptOrder':
+      return { ...ui, game: acceptOrder(ui.game, action.orderId) };
+    case 'completeOrder':
+      return { ...ui, game: completeOrder(ui.game) };
+    case 'buyBranch':
+      return { ...ui, game: buyBranch(ui.game, action.branchId) };
+    case 'buyRoute':
+      return { ...ui, game: buyRoute(ui.game, action.routeId) };
+    case 'deliverContract':
+      return { ...ui, game: deliverContract(ui.game, action.contractId) };
+    case 'buyResearch':
+      return { ...ui, game: buyResearch(ui.game, action.researchId) };
+    case 'prestige':
+      return { ...ui, game: prestigeReset(ui.game) };
     case 'dismissStageUp':
       return ui.stageUp ? { ...ui, stageUp: null } : ui;
+    case 'load':
+      return { game: action.game, stageUp: null };
     case 'reset':
       return { game: action.game, stageUp: null };
   }
@@ -162,12 +231,71 @@ export function useGame() {
     dispatch({ type: 'buyQuality', goodId });
   }, []);
 
+  const startGoodDiscount = useCallback(
+    (goodId: GoodId, percent: number, durationSeconds: number) => {
+      dispatch({ type: 'startDiscount', goodId, percent, durationSeconds });
+    },
+    [],
+  );
+
   const purchaseUpgrade = useCallback((upgradeId: UpgradeId) => {
     dispatch({ type: 'buyUpgrade', upgradeId });
   }, []);
 
   const purchaseStaff = useCallback((staffId: StaffId) => {
     dispatch({ type: 'buyStaff', staffId });
+  }, []);
+
+  const purchaseSupplier = useCallback((supplierId: SupplierId) => {
+    dispatch({ type: 'buySupplier', supplierId });
+  }, []);
+
+  const toggleProducer = useCallback((producerId: ProducerId) => {
+    dispatch({ type: 'toggleProducerPause', producerId });
+  }, []);
+
+  const toggleProcessor = useCallback((processorId: ProcessorId) => {
+    dispatch({ type: 'toggleProcessorPause', processorId });
+  }, []);
+
+  const toggleSupplier = useCallback((supplierId: SupplierId) => {
+    dispatch({ type: 'toggleSupplierPause', supplierId });
+  }, []);
+
+  const purchaseShopManagement = useCallback((managementId: ShopManagementId) => {
+    dispatch({ type: 'buyShopManagement', managementId });
+  }, []);
+
+  const startMarketingCampaign = useCallback(() => {
+    dispatch({ type: 'startCampaign' });
+  }, []);
+
+  const acceptSpecialOrder = useCallback((orderId: OrderId) => {
+    dispatch({ type: 'acceptOrder', orderId });
+  }, []);
+
+  const completeSpecialOrder = useCallback(() => {
+    dispatch({ type: 'completeOrder' });
+  }, []);
+
+  const purchaseBranch = useCallback((branchId: BranchId) => {
+    dispatch({ type: 'buyBranch', branchId });
+  }, []);
+
+  const purchaseRoute = useCallback((routeId: RouteId) => {
+    dispatch({ type: 'buyRoute', routeId });
+  }, []);
+
+  const deliverContractNow = useCallback((contractId: ContractId) => {
+    dispatch({ type: 'deliverContract', contractId });
+  }, []);
+
+  const purchaseResearch = useCallback((researchId: ResearchId) => {
+    dispatch({ type: 'buyResearch', researchId });
+  }, []);
+
+  const prestigeNow = useCallback(() => {
+    dispatch({ type: 'prestige' });
   }, []);
 
   const dismissOfflineReport = useCallback(() => {
@@ -189,6 +317,30 @@ export function useGame() {
     if (ok) setLastSavedAt(Date.now());
   }, []);
 
+  const exportGame = useCallback(() => {
+    const raw = serializeSave(stateRef.current);
+    const blob = new Blob([raw], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `idle-shop-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }, []);
+
+  const importGame = useCallback((raw: string): boolean => {
+    const parsed = parseSave(raw);
+    if (!parsed) return false;
+
+    stateRef.current = parsed.state;
+    dispatch({ type: 'load', game: parsed.state });
+    setOfflineReport(null);
+    const ok = saveGame(parsed.state);
+    setSaveFailed(!ok);
+    if (ok) setLastSavedAt(Date.now());
+    return true;
+  }, []);
+
   return {
     state,
     stageUp: ui.stageUp,
@@ -199,9 +351,25 @@ export function useGame() {
     buyProducer: purchaseProducer,
     buyProcessor: purchaseProcessor,
     buyQuality: purchaseQuality,
+    startDiscount: startGoodDiscount,
     buyUpgrade: purchaseUpgrade,
     buyStaff: purchaseStaff,
+    buySupplier: purchaseSupplier,
+    toggleProducerPause: toggleProducer,
+    toggleProcessorPause: toggleProcessor,
+    toggleSupplierPause: toggleSupplier,
+    buyShopManagement: purchaseShopManagement,
+    startCampaign: startMarketingCampaign,
+    acceptOrder: acceptSpecialOrder,
+    completeOrder: completeSpecialOrder,
+    buyBranch: purchaseBranch,
+    buyRoute: purchaseRoute,
+    deliverContract: deliverContractNow,
+    buyResearch: purchaseResearch,
+    prestige: prestigeNow,
     resetGame,
+    exportGame,
+    importGame,
     saveNow: persist,
     dismissOfflineReport,
     dismissStageUp,
