@@ -1,0 +1,249 @@
+# Spielkonzept – Idle Shop
+
+## Vision
+
+**Vom kleinen Hofladen zum großen Handelskonzern.** Ein entspanntes Idle-Manager-Spiel
+(Shop-Management) im Browser: Du produzierst Waren auf deinem Hof, verkaufst sie in deinem
+Laden, baust Sortiment und Laden aus und wächst über Personal und Filialen bis zum
+Handelskonzern. Kluge Ausbauentscheidungen und ein wachsendes Sortiment sorgen für stetigen
+Fortschritt.
+
+## Elevator Pitch
+
+> Du erbst einen kleinen Hofladen mit einem Apfelbaum. Mit jedem Klick erntest du die ersten
+> Äpfel, bald übernehmen Bäume, Äcker und Hühnerställe die Arbeit. Du baust dein Sortiment aus,
+> richtest deinen Laden ein, stellst Personal ein und eröffnest Filialen – bis aus dem Hofladen
+> ein Handelskonzern wird, der die ganze Region beliefert.
+
+## Kernloop
+
+```text
+   ┌──────────────┐     Waren     ┌───────────────┐    Umsatz   ┌───────────────┐
+   │  Produktion  │ ────────────▶ │     Laden     │ ──────────▶ │  Investition  │
+   │     Hof      │               │ Nachfrage,    │             │ Erzeuger,     │
+   │              │ ◀──────────── │ Preis, Service│ ◀────────── │ Ausbau, Stufen│
+   └──────────────┘   Ausbau      └───────────────┘   Budget    └───────────────┘
+```
+
+1. **Produzieren:** Erzeuger auf dem Hof liefern fortlaufend Waren ins Lager – auch ohne dein Zutun.
+2. **Verkaufen:** Der Laden verkauft automatisch, was Lagermenge, Nachfrage und Preis zulassen.
+3. **Investieren:** Mit dem Umsatz kaufst du neue Erzeuger, Ausbauten, Personal, Veredelung
+   und (später) Filialen.
+4. **Aufsteigen:** Steigender Gesamtumsatz schaltet neue Ausbaustufen und Inhalte frei.
+
+### Zwei Säulen
+
+| Säule | Rolle | Aktuell | Geplant |
+| --- | --- | --- | --- |
+| **Produktion** (Hof & Veredelung) | Liefert Waren | Erzeuger inkl. Getreidefeld; Kelterei (Apfelsaft), Käserei (Käse), Backstube (Brot) | Weitere Felder, Ställe und Gewächshäuser; Qualitätsstufen; Veredelungsketten; Zulieferer |
+| **Laden** (Management) | Macht aus Waren Umsatz | Automatikverkauf, Nachfrage, Preis, Ausbauten, Kundentypen mit Stoßzeiten, Personal mit Umsatzbeteiligung | Lager & Regale, Service, Marketing, Filialen, Handelsrouten |
+
+### Aktives vs. passives Spiel
+
+- **Passiv:** Alles läuft weiter, auch offline (in der Basisversion bis zu 8 Stunden).
+- **Aktiv:** Ernten per Klick gibt früh einen Schub und bleibt als kleiner Booster nützlich.
+  Später sollen weitere aktive Elemente dazukommen (z. B. Sonderaufträge, Aktionen rund um
+  den Laden), ohne dass aktives Spielen Pflicht wird.
+
+## Progression: Die Ausbaustufen
+
+Die Stufe ergibt sich aus dem Gesamtumsatz (`totalEarned`, nicht aus dem aktuellen Bargeld).
+Die Schwellen sind erste Platzhalter und werden im Balancing angepasst.
+
+| Stufe | Name | Ab Gesamtumsatz | Idee / geplanter Inhalt |
+| --- | --- | --- | --- |
+| 0 | 🏡 Hofladen | 0 € | Start: Hofwaren, erstes Ernten, erste Erzeuger |
+| 1 | 🎪 Wochenmarkt | 1.000 € | Schaltet 🍯 Honig, 🧃 Apfelsaft, den Bienenstock, die 🥤 Kelterei und 🎪 Marktbesucher frei |
+| 2 | 🏪 Dorfladen | 25.000 € | Schaltet 🥛 Milch, 🌾 Getreide, 🧀 Käse, 🍞 Brot, Milchkuh, 🚜 Getreidefeld, 🧈 Käserei, 🥖 Backstube, 🍽️ Genießer und das Team (Verkäufer, Lagerist, Einkäufer) frei |
+| 3 | 🏬 Stadtladen | 500.000 € | Schaltet 🥕 Gemüse, den Gemüsegarten und 🏙️ Stadtkunden frei |
+| 4 | 🏢 Handelskette | 10 Mio. € | Filialen, Logistik, Handelsrouten geplant |
+| 5 | 🌍 Handelskonzern | 250 Mio. € | Verträge, Forschung, Fernhandel, ggf. Prestige geplant |
+
+Beim Erreichen einer neuen Stufe erscheint eine Aufstiegs-Meldung mit den neu freigeschalteten
+Waren, Betrieben, Kundentypen und Teamrollen. Weitere Belohnungen pro Stufe folgen mit den
+nächsten Features (siehe [Roadmap](ROADMAP.md)).
+
+## Wirtschaft (aktueller Stand)
+
+Alle Werte stehen zentral in `src/game/content.ts`.
+
+### Waren
+
+| Ware | Basispreis | Grundnachfrage | Ab Stufe | Notiz |
+| --- | --- | --- | --- | --- |
+| 🍎 Äpfel | 2 € | 2 /s | Hofladen | Startware, auch per Ernten |
+| 🥔 Kartoffeln | 4 € | 1,5 /s | Hofladen | Solides Mittelfeld |
+| 🥚 Eier | 9 € | 1 /s | Hofladen | Hochwertigere Ware |
+| 🍯 Honig | 14 € | 0,8 /s | 🎪 Wochenmarkt | Süßer Luxus mit Aufpreis |
+| 🧃 Apfelsaft | 18 € | 0,12 /s | 🎪 Wochenmarkt | Veredelung: 3 🍎 → 1 🧃 (Kelterei) |
+| 🥛 Milch | 30 € | 0,6 /s | 🏪 Dorfladen | Hochwertiger Ladenklassiker |
+| 🌾 Getreide | 5 € | – | 🏪 Dorfladen | Reine Rohware für die Backstube |
+| 🧀 Käse | 90 € | 0,18 /s | 🏪 Dorfladen | Veredelung: 2 🥛 → 1 🧀 (Käserei) |
+| 🍞 Brot | 24 € | 0,3 /s | 🏪 Dorfladen | Veredelung: 2 🌾 → 1 🍞 (Backstube) |
+| 🥕 Gemüse | 65 € | 0,5 /s | 🏬 Stadtladen | Erntefrische Spezialität |
+
+Die Grundnachfrage ist der Ausgangswert des jeweiligen Hauptkundentyps; die tatsächliche
+Nachfrage ergibt sich aus der Summe aller freigeschalteten Kundentypen (siehe unten) inklusive
+Stoßzeiten. Gesperrte Waren werden weder produziert noch verkauft; im Laden erscheint ein
+Hinweis, ab welcher Stufe sie verfügbar sind. Der Laden verkauft pro Ware höchstens die
+Nachfrage pro Sekunde und nie mehr, als Produktion und Lager hergeben. Überschuss sammelt sich
+im Lager an.
+
+**Verarbeitung zuerst:** Verarbeitungsbetriebe decken ihren Rohwarenbedarf zuerst aus der
+laufenden Produktion und – solange nötig – aus dem Lager. Reicht die Produktion nicht, wird
+das Lager vorrangig von den Betrieben geleert und der Laden erhält von dieser Rohware nichts.
+Übersteigt die Produktion den Bedarf der Betriebe, geht der Überschuss wie gewohnt in den
+Laden. Getreide ist reine Rohware und wird nur in der Backstube verarbeitet.
+
+### Erzeuger
+
+| Erzeuger | Ware | Ab Stufe | Startkosten | Kostenfaktor/Stufe | Menge/Stufe | Umsatz/Stufe (Start) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 🌳 Apfelbaum | Äpfel | Hofladen | 15 € | ×1,15 | 0,5 /s | 1,0 €/s |
+| 🌾 Kartoffelacker | Kartoffeln | Hofladen | 120 € | ×1,16 | 0,4 /s | 1,6 €/s |
+| 🐔 Hühnerstall | Eier | Hofladen | 600 € | ×1,17 | 0,25 /s | 2,25 €/s |
+| 🐝 Bienenstock | Honig | 🎪 Wochenmarkt | 1.200 € | ×1,18 | 0,22 /s | 3,08 €/s |
+| 🐄 Milchkuh | Milch | 🏪 Dorfladen | 15.000 € | ×1,19 | 0,2 /s | 6,0 €/s |
+| 🚜 Getreidefeld | Getreide | 🏪 Dorfladen | 1.200 € | ×1,18 | 0,4 /s | 2,0 €/s (Rohwert) |
+| 🥬 Gemüsegarten | Gemüse | 🏬 Stadtladen | 120.000 € | ×1,2 | 0,15 /s | 9,75 €/s |
+
+Kosten der nächsten Stufe: `Startkosten × Kostenfaktor^Stufe`. Die Stufe eines Erzeugers
+richtet sich nach der Freischaltung seiner Ware.
+
+### Veredelung (Verarbeitungsbetriebe)
+
+| Betrieb | Rezept | Ab Stufe | Startkosten | Kostenfaktor/Stufe | Ausgang/Stufe | Rohwarenbedarf/Stufe |
+| --- | --- | --- | --- | --- | --- | --- |
+| 🥤 Kelterei | 3 🍎 → 1 🧃 | 🎪 Wochenmarkt | 2.000 € | ×1,75 | 0,2 🧃/s | 0,6 🍎/s |
+| 🧈 Käserei | 2 🥛 → 1 🧀 | 🏪 Dorfladen | 12.000 € | ×1,85 | 0,15 🧀/s | 0,3 🥛/s |
+| 🥖 Backstube | 2 🌾 → 1 🍞 | 🏪 Dorfladen | 3.000 € | ×1,80 | 0,3 🍞/s | 0,6 🌾/s |
+
+- Betriebe laufen mit voller Auslastung, solange Rohware aus Produktion und Lager verfügbar
+  ist; sonst sinkt ihre Auslastung entsprechend (bzw. das Lager wird zuerst geleert).
+- Der **Lagerist**-Bonus (+10 % Produktion) wirkt auch auf den Ausgang der Betriebe.
+- Der **Einkäufer**-Rabatt gilt auch für die Bau- und Ausbaukosten der Betriebe.
+
+### Ausbauten
+
+| Ausbau | Startkosten | Kostenfaktor/Stufe | Wirkung pro Stufe |
+| --- | --- | --- | --- |
+| 🛒 Verkaufstheke | 60 € | ×1,6 | +20 % Nachfrage (alle Waren) |
+| 🏷️ Preisschild | 100 € | ×1,9 | +10 % Verkaufspreis (alle Waren) |
+| 🧺 Erntekorb | 40 € | ×1,8 | +1 Apfel pro Ernte |
+
+### Personal (Team)
+
+Mitarbeiter werden ab dem 🏪 Dorfladen eingestellt. Sie kosten einmalig Geld und erhalten
+zusätzlich einen Anteil am Umsatz als Lohn (Umsatzbeteiligung) – so bleibt die Kasse auch
+langfristig im Plus.
+
+| Rolle | Ab Stufe | Startkosten | Kostenfaktor/Stufe | Wirkung pro Stufe | Lohn pro Stufe |
+| --- | --- | --- | --- | --- | --- |
+| 🧑‍💼 Verkäufer | 🏪 Dorfladen | 2.500 € | ×1,75 | +12 % Nachfrage | 5 % vom Umsatz |
+| 📦 Lagerist | 🏪 Dorfladen | 3.000 € | ×1,80 | +10 % Produktion & Veredelung | 4 % vom Umsatz |
+| 🧾 Einkäufer | 🏪 Dorfladen | 2.000 € | ×1,70 | −5 % Anschaffungskosten | 3 % vom Umsatz |
+
+- Die **Lohnquote** ist die Summe der Lohnanteile aller Mitarbeiter und ist bei **70 %** des
+  Umsatzes gedeckelt. `totalEarned` zählt weiterhin den Bruttoumsatz; die Kasse erhält den
+  Umsatz abzüglich Löhne.
+- Der **Einkäufer-Rabatt** wirkt auf Erzeuger, Verarbeitungsbetriebe, Ausbauten und weitere
+  Einstellungen und ist bei **60 %** gedeckelt (mindestens 40 % der Kosten bleiben).
+- Boni wirken dauerhaft und linear mit der Anzahl der Mitarbeiter.
+
+### Kundentypen & Stoßzeiten
+
+Jeder Kundentyp kauft nur bestimmte Waren und hat eine bevorzugte Ladenphase (Stoßzeit), in
+der er ×1,5 nachfragt. Der Kundenzyklus dauert 120 Sekunden und läuft kontinuierlich über die
+Spielzeit:
+
+| Phase | Zeitfenster im Zyklus | Stoßzeit für |
+| --- | --- | --- |
+| 🌤️ Ruhiger Vormittag | 0–40 s | – |
+| 🌞 Mittagsandrang | 40–80 s | 🎪 Marktbesucher, 🏙️ Stadtkunden |
+| 🌆 Feierabend-Andrang | 80–120 s | 🧑‍🌾 Stammkunden, 🍽️ Genießer |
+
+| Kundentyp | Ab Stufe | Vorlieben (Basisnachfrage) | Stoßzeit |
+| --- | --- | --- | --- |
+| 🧑‍🌾 Stammkunden | Hofladen | 🍎 2/s, 🥔 1,5/s, 🥚 1/s, 🍞 0,3/s | 🌆 Feierabend ×1,5 |
+| 🎪 Marktbesucher | 🎪 Wochenmarkt | 🍯 0,8/s, 🍎 0,4/s, 🥚 0,2/s, 🧃 0,12/s | 🌞 Mittag ×1,5 |
+| 🍽️ Genießer | 🏪 Dorfladen | 🥛 0,6/s, 🍯 0,25/s, 🥚 0,2/s, 🍎 0,15/s, 🧃 0,15/s, 🧀 0,18/s, 🍞 0,12/s | 🌆 Feierabend ×1,5 |
+| 🏙️ Stadtkunden | 🏬 Stadtladen | 🥕 0,5/s, 🥔 0,3/s, 🥛 0,25/s, 🍯 0,15/s, 🧃 0,2/s, 🧀 0,3/s, 🍞 0,25/s | 🌞 Mittag ×1,5 |
+
+Die Nachfrage einer Ware ist die Summe über alle freigeschalteten Kundentypen; in deren
+Stoßzeit wird ihr Beitrag mit dem Faktor multipliziert. Zusätzlich wirken die Nachfrage-Boni
+aus Verkaufstheke und Verkäufer.
+
+### Formeln
+
+```text
+Preis(Ware)          = Basispreis × (1 + 0,10 × Stufe Preisschild)
+Nachfrage(Ware)      = Σ Kundentyp-Nachfrage × Stoßzeitfaktor
+                       × (1 + 0,20 × Stufe Verkaufstheke + 0,12 × Verkäufer)
+Produktion(Ware)     = Σ (Stufe Erzeuger × Menge pro Stufe) × (1 + 0,10 × Lagerist)
+                       (0 solange Ware gesperrt)
+Ausgang(Betrieb)     = Stufe Betrieb × Ausgang pro Stufe × (1 + 0,10 × Lagerist)
+Rohwarenbedarf       = Ausgang × Einsatz pro Ausgang
+Auslastung(Betrieb)  = min(1, verfügbare Rohware / Rohwarenbedarf)
+                       (zuerst Produktion, dann Lager; siehe „Verarbeitung zuerst“)
+Lohnquote            = min(70 %, 0,05 × Verkäufer + 0,04 × Lagerist + 0,03 × Einkäufer)
+Netto-Einnahmen      = Bruttoumsatz × (1 − Lohnquote)
+Ernte pro Klick      = 1 + Stufe Erntekorb
+Kosten(Stufe n)      = Startkosten × Kostenfaktor^n
+                       × max(40 %, 1 − 0,05 × Einkäufer)
+Freigeschaltet       = aktuelle Ausbaustufe ≥ unlockLevel
+                       (Ware, Erzeuger, Betrieb, Teamrolle, Kundentyp)
+```
+
+### Offline-Prinzip
+
+- Beim Laden wird die Zeit seit dem letzten Speichern angerechnet, höchstens 8 Stunden.
+- Die Simulation rechnet die Offline-Zeit in einem Schritt exakt aus (siehe
+  [Architektur](ARCHITEKTUR.md)).
+- Ab 5 Sekunden Abwesenheit mit Aktivität erscheint eine Zusammenfassung („Willkommen zurück!“)
+  mit Netto-Verdienst, Umsatz und abgezogenen Löhnen.
+- Später kann die Offline-Dauer über Ausbauten (z. B. Lagerleiter, Nachtschicht) wachsen.
+
+## Geplante Feature-Bausteine
+
+Die Reihenfolge und Details stehen in der [Roadmap](ROADMAP.md). Kurzfassung:
+
+1. **Sortiment & Ladenwirtschaft:** Waren über Stufen freischalten (erste Scheibe umgesetzt),
+   Lagerkapazität und Regale, mehr Waren und Erzeuger, Rundungs- und Fortschrittsfeedback.
+2. **Laden-Management & Team:** Personal mit Löhnen und Boni sowie Kundentypen mit Vorlieben und
+   Stoßzeiten (erste Scheibe umgesetzt); als Nächstes Service und Atmosphäre, Ladenausbau,
+   Marketing, Sonderaufträge und Events.
+3. **Hofausbau & Veredelung:** Veredelung von Rohwaren zu höherwertigen Produkten (erste
+   Scheibe umgesetzt: Apfelsaft, Käse, Brot in Kelterei, Käserei und Backstube inkl.
+   Getreidefeld); als Nächstes Qualitätsstufen, weitere Betriebe, Veredelungsketten und
+   Zulieferer.
+4. **Filialen & Handelskonzern:** Filialen an verschiedenen Standorten, Handelsrouten und
+   Logistik, Verträge mit Lieferanten, Forschung und optional eine Prestige-Mechanik.
+5. **Langzeitmotivation & Politur:** Erfolge, Quests/Einstiegshilfe, Grafik und Sound,
+   Barrierefreiheit, Mobile-Feinschliff, Export/Import.
+
+## Offene Designfragen
+
+Diese Fragen entscheiden wir gemeinsam, bevor wir den jeweiligen Baustein umsetzen:
+
+- **Tiefe der Produktion:** Soll der Schwerpunkt auf dem Laden-Management liegen, mit einer
+  kompakten Hofproduktion als Zulieferer? Oder sollen Hofausbau und Veredelung (Saft, Käse,
+  Brot) ein großer eigener Zweig werden?
+- **Titel & Ton:** Working Title ist „Idle Shop“. Soll der Name bleiben? Ton: gemütlich-realistisch,
+  humorvoll oder eher sachlich? Währung: Euro behalten?
+- **Aktive Elemente:** Reicht Ernten als Klick-Booster, oder sollen aktive Aufgaben
+  (Kundenwünsche, Aufträge, kleine Entscheidungen) dazukommen?
+- **Lager & Preise:** Bekommt das Lager eine Kapazität? Sollen Spieler Preise selbst setzen
+  können (mehr Tiefe) oder bleibt der Preis automatisch (entspannter)?
+- **Prestige / Neustart:** Soll es eine Prestige-Mechanik mit dauerhaften Boni geben?
+- **Optik:** Zunächst Emojis + CSS. Später eigene Illustrationen/Sprites, oder bleibt der
+  reduzierte Stil?
+- **Zahlenwachstum:** Klassisch exponentiell mit Kostensteigerung, oder zusätzlich weiche
+  Bremsen (Nachfragegrenzen, Sättigung), damit die Kurve länger spannend bleibt?
+
+## Leitplanken
+
+- Jederzeit offline spielbar, kein Pay-to-Win, keine Werbung.
+- Fortschritt ist auch in kurzen Sitzungen sichtbar; aktives Spielen beschleunigt, ist aber
+  keine Pflicht.
+- Spielstände überleben Updates (Versionierung und Migration von Anfang an).
+- Inhalte werden datengetrieben gepflegt, damit neue Waren und Ausbauten schnell dazukommen.

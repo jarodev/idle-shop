@@ -1,0 +1,335 @@
+# Architektur – Idle Shop
+
+## Ziele
+
+- **Reine Spiellogik:** `src/game/` kennt weder React noch das DOM und ist vollständig testbar.
+- **Datengetrieben:** Waren, Erzeuger, Verarbeitungsbetriebe (Veredelung), Ausbauten, Personal,
+  Kundentypen, Ladenphasen und Stufen stehen als Daten in `content.ts`.
+- **Deterministisch & exakt:** Die Simulation rechnet Zeitschritte abschnittsweise exakt aus –
+  an Ereignisgrenzen (Phasenwechsel, Stufenschwelle, leeres Lager durch Verkauf oder vorrangige
+  Verarbeitung) wird der Abschnitt geteilt. Dadurch liefern 100-ms-Ticks und Offline-Zeit
+  dasselbe Ergebnis.
+- **Robuste Spielstände:** Versioniertes Schema, Validierung beim Laden, Offline-Anrechnung.
+- **Einfach erweiterbar:** Neue Inhalte und Features kommen über Typen + Inhaltsdaten + Logik dazu.
+
+## Überblick
+
+```text
+┌─────────────────────────────── React-Oberfläche ───────────────────────────────┐
+│  App.tsx  ──liest abgeleitete Werte──▶  TopBar / ShopPanel / ProducersPanel …  │
+│     │                                                                         │
+│     └── nutzt useGame()                                                       │
+│            │  Aktionen: harvest(), buyProducer(), buyProcessor(),            │
+│            │            buyUpgrade(), buyStaff(), resetGame()                │
+│            │  Tick: alle 100 ms advance(state, dt)                            │
+│            │  Autosave: alle 10 s + pagehide + visibilitychange               │
+└────────────┼──────────────────────────────────────────────┬───────────────────┘
+             ▼                                              ▼
+      game/engine.ts (rein)                          game/save.ts
+   advance, buy*, harvest, Stufen, Offline     serialize, parse, sanitize,
+             │                                   loadGame/saveGame/clearGame
+             ▼                                              │
+      GameState (unveränderlich ersetzt)                    ▼
+                                                  localStorage (Browser)
+```
+
+- Der Spielzustand lebt in `useGame` als React-State und wird bei jeder Änderung durch ein
+  neues Objekt ersetzt (keine Mutation).
+- Die UI liest den Zustand und berechnet Anzeigewerte über Hilfsfunktionen aus `engine.ts`
+  (z. B. `priceOf`, `productionRate`, `totalIncomePerSecond`, `getStage`).
+- `save.ts` ist ebenfalls browserfern testbar: `Storage` kann als Parameter übergeben werden.
+
+## Verzeichnisse und Zuständigkeiten
+
+| Datei / Ordner | Aufgabe |
+| --- | --- |
+| `src/game/types.ts` | ID-Typen, Definitions-Interfaces, `GameState` |
+| `src/game/content.ts` | Alle Spielinhalte und Balance-Werte (inkl. Veredelung, Personal, Kunden, Phasen, Deckel), Konstanten |
+| `src/game/engine.ts` | Startzustand, abgeleitete Werte, Flussberechnung, `advance`, Offline, Aktionen, Stufen |
+| `src/game/save.ts` | `serializeSave`, `parseSave`, `sanitizeState`, Speicherfunktionen |
+| `src/game/format.ts` | `formatNumber`, `formatMoney`, `formatDuration` … (deutsches Format) |
+| `src/ui/useGame.ts` | Laden beim Start, Tick-Schleife, Autosave, Aktionen für React |
+| `src/ui/components/` | `TopBar`, `ShopPanel`, `ProducersPanel`, `ProcessorsPanel`, `TeamPanel`, `UpgradesPanel`, `JourneyPanel`, `CustomerPanel`, `StageUpToast`, `OfflineModal` |
+| `src/App.tsx` | Layout und Verdrahtung |
+| `src/styles.css` | Komplettes Styling inkl. Responsive und `prefers-reduced-motion` |
+
+## Spielzustand
+
+```ts
+interface GameState {
+  money: number;                                // aktuelle Kasse
+  totalEarned: number;                          // Brutto-Lebenszeit-Umsatz → Ausbaustufe
+  stock: Record<GoodId, number>;                // Lagerbestand je Ware
+  producers: Record<ProducerId, number>;        // Stufe je Erzeuger
+  processors: Record<ProcessorId, number>;      // Stufe je Verarbeitungsbetrieb
+  upgrades: Record<UpgradeId, number>;          // Stufe je Ausbau
+  staff: Record<StaffId, number>;               // eingestellte Mitarbeiter je Rolle
+  stats: { playTime: number; clicks: number; totalSold: number };
+}
+```
+
+Abgeleitete Werte (Preis, Nachfrage, Produktion, Stufe, Fortschritt) werden **nicht**
+gespeichert, sondern jederzeit aus Zustand + `content.ts` berechnet. Das verhindert
+inkonsistente Spielstände.
+
+## Simulation
+
+### Laufender Tick
+
+`useGame` ruft alle 100 ms `advance(prev, dt)` mit der vergangenen Echtzeit auf (gedeckelt
+auf 8 Stunden, falls der Rechner z. B. im Ruhezustand war). Die Anzeige aktualisiert sich
+dadurch flüssig, ohne dass die Simulation selbst zeitbasiert wäre.
+
+### Abschnittsweise exakte Lösung in `advance`
+
+Die zentrale Hilfsfunktion `computeFlows(state, stageLevel, phaseId, stock)` bestimmt für einen
+Abschnitt die Flüsse aller freigeschalteten Waren. **Verarbeitung zuerst:** Jeder
+Verarbeitungsbetrieb hat einen gewünschten Ausgang `O` und einen Rohwarenbedarf
+`C = O × inputPerOutput`.
+
+- **`Produktion ≥ C`:** Betriebe laufen voll und verbrauchen nur den laufenden Zufluss; der
+  Überschuss `Produktion − C` steht dem Laden zur Verfügung.
+- **`Produktion < C` und Lager > 0:** Betriebe laufen voll und zehren zusätzlich am Lager
+  (`(C − Produktion)/s`). Der Laden erhält von dieser Rohware nichts, solange das Lager
+  reicht.
+- **`Produktion < C` und Lager = 0:** Auslastung `Produktion / C`; Betriebe und Laden
+  verbrauchen die laufende Produktion, der Laden erhält nichts.
+
+Danach gilt für jede Ware mit Zufluss `A` (Produktion + Veredelungsausgang bzw. Überschuss der
+Rohware) und Nachfrage `D`:
+
+```text
+Lageränderung = A − Verkauf
+Verkauf       = min(Nachfrage, A + verfügbares Lager)
+```
+
+Mit `A` = Zufluss/s, `D` = Nachfrage/s, `S` = Lager zu Beginn, `T` = Abschnittslänge:
+
+- **Fall `A ≥ D`:** Die Nachfrage wird voll bedient, Überschuss landet im Lager:
+  `Verkauf = D·T`, `Lager' = S + (A − D)·T`.
+- **Fall `A < D`:** Das Lager füllt die Lücke, bis es leer ist (`t_leer = S / (D − A)`):
+  - `T ≤ t_leer`: `Verkauf = D·T`, `Lager' = S − (D − A)·T`.
+  - `T > t_leer`: `Verkauf = D·t_leer + A·(T − t_leer)`, `Lager' = 0`.
+
+Waren mit `processingOnly: true` (Getreide) haben keine Laden-Nachfrage (`D = 0`) und werden
+nur verarbeitet.
+
+Innerhalb eines Abschnitts sind Produktion, Veredelung, Nachfrage und Preis konstant.
+`advance` teilt den Zeitschritt an folgenden **Ereignisgrenzen** in Abschnitte:
+
+- Wechsel der Ladenphase (Stoßzeit ändert die Nachfrage),
+- Erreichen der nächsten Ausbaustufe (neue Kunden/Waren/Betriebe),
+- Leerlaufen des Lagers einer Ware durch Verkauf oder vorrangige Verarbeitung (`t_leer`),
+- Ende des Zeitschritts.
+
+Jeder Abschnitt wird mit den obigen Gleichungen exakt berechnet; der Umsatz ist
+`Verkauf × Preis`. Davon werden die Löhne als Anteil `wageShare` abgezogen: Die Kasse erhält
+`Umsatz × (1 − Lohnquote)`, `totalEarned` steigt um den Bruttoumsatz. `SimulationSummary`
+weist `moneyEarned` (netto) und `wagesPaid` getrennt aus; `goodsProduced` enthält auch die
+Ausgangsmenge der Veredelung. Die Gleichungen und die Tick-/Offline-Konsistenz sind in
+`engine.test.ts` abgedeckt.
+
+### Veredelung
+
+- `PROCESSORS` definiert je Betrieb `inputGoodId`, `outputGoodId`, `inputPerOutput`,
+  `baseOutputRate`, Kosten und `unlockLevel`.
+- `processorOutputRate` liefert die maximale Ausgangsmenge (Stufe × `baseOutputRate` ×
+  Produktions-Multiplikator inkl. Lagerist), `processorInputRate` den zugehörigen
+  Rohwarenbedarf, `processorActualOutput` den tatsächlich möglichen Ausgang (durch Rohware
+  begrenzt), `processedOutputRate`/`supplyRate` die laufende Erzeugung einer Ware.
+- `processorCost`, `canBuyProcessor` und `buyProcessor` behandeln Bau und Ausbau; der
+  Einkäufer-Rabatt wirkt über `costMultiplier`.
+- `getreide` ist mit `processingOnly` markiert und erscheint im Laden als „Nur Veredelung“.
+
+### Ladenphasen & Kundentypen
+
+- `SHOP_PHASES` definiert drei Phasen in einem 120-Sekunden-Zyklus (`CUSTOMER_CYCLE_SECONDS`):
+  Ruhiger Vormittag (0–40 s), Mittagsandrang (40–80 s), Feierabend-Andrang (80–120 s).
+- `getShopPhase(playTime)` und `getTimeUntilNextPhase(playTime)` werten `stats.playTime` aus;
+  die aktuelle Phase wird also nicht gespeichert.
+- `CUSTOMER_TYPES` enthält je Kundentyp `unlockLevel`, `demand` je Ware und optional `peak`
+  (Phase + Multiplikator). `baseCustomerDemand` summiert alle freigeschalteten Kundentypen für
+  eine Ware im aktuellen Zeitfenster, `demandRate` multipliziert mit dem Nachfrage-Bonus.
+- `activeCustomerPeaks` liefert die Kundentypen, die gerade Stoßzeit haben (für `CustomerPanel`).
+
+### Abgeleitete Formeln
+
+```text
+Preis(Ware)        = Basispreis × (1 + Σ effectPerLevel der Ausbauten mit Effekt priceMultiplier)
+Nachfrage(Ware)    = baseCustomerDemand(Ware, playTime)
+                     × (1 + Σ effectPerLevel Ausbauten mit Effekt demandMultiplier
+                          + Σ effectPerLevel Personal mit Effekt demandMultiplier)
+Produktion(Ware)   = Σ Stufe(Erzeuger) × baseRate
+                     × (1 + Σ effectPerLevel Personal mit Effekt productionMultiplier)
+                     (0 wenn gesperrt)
+Ausgang(Betrieb)   = Stufe(Betrieb) × baseOutputRate
+                     × (1 + Σ effectPerLevel Personal mit Effekt productionMultiplier)
+Rohwarenbedarf     = Ausgang(Betrieb) × inputPerOutput
+Auslastung(Betrieb)= min(1, verfügbare Rohware / Rohwarenbedarf)  (siehe oben)
+Lohnquote          = min(MAX_WAGE_SHARE, Σ Mitarbeiter × wageSharePerLevel)
+Kosten(Stufe n)    = baseCost × costGrowth^n
+                     × max(1 − MAX_COST_DISCOUNT, 1 − Σ effectPerLevel Personal mit Effekt costDiscount)
+Netto-Einnahmen/s  = Bruttoumsatz/s × (1 − Lohnquote)
+Ernte              = BASE_CLICK_YIELD + Σ effectPerLevel der Ausbauten mit Effekt clickYield
+Stufe              = höchste Ausbaustufe mit threshold ≤ totalEarned
+Freigeschaltet     = Stufe ≥ unlockLevel (Ware, Betrieb, Teamrolle, Kundentyp)
+```
+
+### Freischaltungen
+
+- Jede Ware hat in `content.ts` ein `unlockLevel` (Ausbaustufe, ab der sie verfügbar ist).
+- `isGoodUnlocked(state, goodId)` und `isProducerUnlocked(state, producerId)` leiten daraus
+  ab, was verfügbar ist; ein Erzeuger ist frei, sobald seine Ware frei ist.
+- `advance` überspringt gesperrte Waren (weder Produktion noch Verkauf), `productionRate`,
+  `incomeRate` und `producerOutput` liefern für gesperrte Waren 0.
+- `buyProducer` verweigert Käufe gesperrter Erzeuger und gibt den Zustand unverändert zurück.
+- Verarbeitungsbetriebe haben ein `unlockLevel` (Kelterei ab Wochenmarkt, Käserei und
+  Backstube ab Dorfladen); `isProcessorUnlocked` und `processorsUnlockedAt(level)` steuern
+  Freischaltung und Anzeige. Ein Betrieb läuft nur, wenn zusätzlich seine Rohware frei ist.
+- Personalrollen haben ein `unlockLevel` (alle ab Dorfladen); `isStaffUnlocked` und
+  `staffUnlockedAt(level)` steuern Freischaltung und Anzeige.
+- Kundentypen haben ein `unlockLevel`; `isCustomerTypeUnlocked` und
+  `customersUnlockedAt(level)` steuern, wer mitspielt.
+- `goodsUnlockedAt(level)`, `processorsUnlockedAt(level)`, `staffUnlockedAt(level)` und
+  `customersUnlockedAt(level)` liefern die Neuigkeiten einer Stufe – genutzt von
+  `JourneyPanel` und `StageUpToast`.
+- Der Stufenaufstieg wird im `useGame`-Reducer erkannt: Steigt `getStage(game).level` nach
+  einem Tick, wird die neue Stufe als `stageUp` gesetzt und der Toast angezeigt.
+- Bestehende Spielstände älterer Versionen bleiben gültig: `migrateState` ergänzt `staff`
+  (v1 → v2) und `processors` (v2 → v3); `sanitizeState` füllt fehlende Waren, Erzeuger,
+  Betriebe, Ausbauten und Mitarbeiter mit 0 auf.
+
+`effectPerLevel` ist ein Faktor-Zuschlag (0,1 = +10 %). Ausbau-Effektarten stehen in
+`UpgradeEffect` (`priceMultiplier`, `demandMultiplier`, `clickYield`), Personal-Effektarten in
+`StaffEffect` (`demandMultiplier`, `productionMultiplier`, `costDiscount`). Neue Effektarten
+werden in `totalUpgradeEffect`/`totalStaffEffect`, in den Formeln und in der UI ergänzt.
+
+### Aktionen
+
+- `harvest(state)` legt `clickYield(state)` Äpfel ins Lager und erhöht den Klick-Zähler.
+- `buyProducer(state, id)`, `buyProcessor(state, id)`, `buyUpgrade(state, id)` und
+  `buyStaff(state, id)` prüfen Freischaltung und Kosten und geben bei zu wenig Geld
+  **denselben** Zustand zurück (kein Kauf).
+- `canBuyProducer`/`canBuyProcessor`/`canBuyUpgrade`/`canBuyStaff` kapseln die Prüfung für die
+  UI; die Kosten berücksichtigen den Einkäufer-Rabatt.
+- Alle Aktionen liefern ein neues `GameState`-Objekt; Eingaben werden nie mutiert.
+
+### Offline-Fortschritt
+
+`simulateOffline(state, elapsedSeconds)`:
+
+1. `elapsed` auf ≥ 0 und endliche Zahl bereinigen (sonst 0).
+2. `applied = min(elapsed, OFFLINE_CAP_SECONDS)` (8 Stunden).
+3. `advance(state, applied)` liefert neuen Zustand + Zusammenfassung
+   (`moneyEarned` netto, `wagesPaid`, `goodsProduced` inkl. Veredelung, `goodsSold` je Ware);
+   Löhne, Ladenphasen und vorrangige Verarbeitung laufen dabei genauso wie im laufenden Tick.
+4. `capped = elapsed > applied`.
+
+Beim Laden gilt `elapsed = max(0, (now − savedAt) / 1000)`. Eine „Willkommen zurück“-Meldung
+wird nur angezeigt, wenn `elapsed ≥ OFFLINE_REPORT_THRESHOLD_SECONDS` (5 s) **und** in der
+Abwesenheit etwas verdient oder produziert wurde.
+
+## Speicherung
+
+Schlüssel: `idle-shop.save` in `localStorage`. Format:
+
+```json
+{
+  "schemaVersion": 3,
+  "savedAt": 1797927914370,
+  "state": {
+    "money": 12.5,
+    "totalEarned": 30,
+    "stock": {
+      "apfel": 2, "kartoffel": 0, "ei": 0, "honig": 0, "apfelsaft": 0,
+      "milch": 0, "getreide": 0, "kaese": 0, "brot": 0, "gemuese": 0
+    },
+    "producers": {
+      "apfelbaum": 1, "acker": 0, "huehnerstall": 0, "bienenstock": 0,
+      "milchkuh": 0, "getreidefeld": 0, "gemuesegarten": 0
+    },
+    "processors": { "kelterei": 0, "kaeserei": 0, "backstube": 0 },
+    "upgrades": { "verkaufstheke": 0, "preisschild": 0, "erntekorb": 0 },
+    "staff": { "verkaeufer": 0, "lagerist": 0, "einkaeufer": 0 },
+    "stats": { "playTime": 42.1, "clicks": 8, "totalSold": 15 }
+  }
+}
+```
+
+- Gespeichert wird alle 10 Sekunden, beim Verstecken des Tabs (`visibilitychange`), beim
+  Verlassen der Seite (`pagehide`) und über den Button „Speichern“.
+- `sanitizeState` baut aus beliebigen Daten einen gültigen Zustand: fehlende Felder werden mit
+  Startwerten aufgefüllt, negative/ungültige Zahlen bereinigt, Stufen auf ganze Zahlen ≥ 0
+  gebracht, unbekannte Felder ignoriert.
+- `parseSave` weist kaputtes JSON, Nicht-Objekte, fehlende Zustände und Schemaversionen aus der
+  Zukunft (`> SAVE_SCHEMA_VERSION`) ab. `savedAt` aus der Zukunft wird auf `now` begrenzt.
+- `saveGame` fängt Speicherfehler ab und meldet sie als `false` (UI: „Speichern nicht möglich“).
+
+### Schema-Migration
+
+Aktuell ist `SAVE_SCHEMA_VERSION = 3`. `migrateState` ergänzt schrittweise das Personal-Feld
+(`staff`, v1 → v2) und die Verarbeitungsbetriebe (`processors`, v2 → v3) mit null Stufen;
+danach füllt `sanitizeState` alle fehlenden Einzelwerte (Waren, Erzeuger, Betriebe,
+Ausbauten, Mitarbeiter) auf. Für künftige Versionen:
+
+1. `SAVE_SCHEMA_VERSION` in `save.ts` erhöhen.
+2. In `migrateState` (aufgerufen von `parseSave` vor `sanitizeState`) ältere Versionen
+   schrittweise auf die neue Struktur umbauen.
+3. Neue Felder in `createInitialState`, `GameState`, `sanitizeState` und Tests ergänzen.
+4. Test mit einem alten Spielstand als Fixture ergänzen.
+
+## Neue Inhalte hinzufügen
+
+Beispiel: neue Ware + Erzeuger.
+
+1. `types.ts`: ID zur passenden Union ergänzen (`GoodId`, `ProducerId`, …).
+2. `content.ts`: Definition in `GOODS` / `PRODUCERS` / `PROCESSORS` / `UPGRADES` / `STAFF` /
+   `CUSTOMER_TYPES` / `SHOP_PHASES` / `STAGES` eintragen; bei freischaltbaren Inhalten das
+   `unlockLevel` setzen (0 = ab Start). Reine Rohwaren erhalten `processingOnly: true`.
+3. `engine.ts`: Startwert in `zeroGoodsRecord()`/`zeroProcessorRecord()`/`zeroStaffRecord()`
+   und `createInitialState()` ergänzen; bei neuen Effekten die Formeln und
+   `totalStaffEffect` / `totalUpgradeEffect` erweitern. Neue Veredelungsrezepte werden über
+   `PROCESSORS` automatisch in `computeFlows` berücksichtigt.
+4. Tests anpassen/ergänzen (`engine.test.ts`, ggf. `save.test.ts` erwartet volle Records).
+5. UI prüfen: Die Panels rendern automatisch über die Inhaltslisten; Freischaltungen,
+   „Gesperrt“-Hinweise und Stufenaufstiegs-Meldung greifen auf `unlockLevel` zurück.
+6. `sanitizeState` iteriert bereits über `GOODS`, `PRODUCERS`, `PROCESSORS`, `UPGRADES`,
+   `STAFF` – neue Felder werden automatisch mit Startwerten aufgefüllt. Bei neuen
+   State-Feldern zusätzlich die Schema-Version erhöhen und `migrateState` ergänzen.
+
+Neue Ausbau- oder Personal-Effekte: `UpgradeEffect`/`StaffEffect` erweitern, in
+`totalUpgradeEffect`/`totalStaffEffect` und den abgeleiteten Werten auswerten und in
+`UpgradesPanel` bzw. `TeamPanel` beschriften. Neue Kundentypen werden automatisch in
+`CustomerPanel` und in der Nachfrageberechnung berücksichtigt; neue Phasen in `SHOP_PHASES`
+müssen den 120-Sekunden-Zyklus lückenlos abdecken. Neue Verarbeitungsbetriebe erscheinen
+automatisch in `ProcessorsPanel`; ihr Rezept muss auf eine freigeschaltete Rohware zeigen.
+
+Neue Ausbaustufen: Eintrag in `STAGES` mit lückenloser `level`-Folge und steigendem `threshold`.
+Die Stufenanzeige in `TopBar` und `JourneyPanel` passt sich automatisch an.
+
+## Konventionen
+
+- TypeScript `strict`, `verbatimModuleSyntax` (Typ-Importe mit `import type`).
+- Bezeichner im Code englisch, sichtbare Texte deutsch (Sie-Form vermeiden, freundliches „du“).
+- Keine Balance-Zahlen in der Engine oder UI hartkodieren – sie gehören nach `content.ts`.
+- `src/game/` bleibt frei von React-, DOM- und Storage-Zugriffen (außer den gekapselten
+  Browser-Helfern in `save.ts`, die per Parameter testbar sind).
+- Zahlen in der UI immer über `format.ts` formatieren (deutsches Komma, Suffixe, NBSP).
+- Tests liegen neben dem Code (`*.test.ts`) und werden mit `npm test` ausgeführt.
+- Vor jedem Abschluss: `npm run typecheck && npm run lint && npm test && npm run build`.
+
+## Bewusste Vereinfachungen (Stand M4, erste Scheibe)
+
+- Ein Laden, unbegrenztes Lager; Nachfrage aus Kundentypen mit Stoßzeiten, aber ohne Sättigung.
+- Personal wirkt linear und dauerhaft; Löhne sind ein gedeckelter Umsatzanteil, keine festen
+  Kosten. Der Einkäufer-Rabatt ist gedeckelt und gilt auch für Verarbeitungsbetriebe.
+- Veredelung läuft kontinuierlich mit festen Rezepten (eine Rohware → eine Veredelungsware) und
+  hat Vorrang vor dem Ladenverkauf. Veredelungsketten über mehrere Stufen (verarbeitete Ware
+  als Input eines weiteren Betriebs) sind noch nicht abgebildet.
+- Ausbaustufen schalten Waren, Erzeuger, Verarbeitungsbetriebe, Kundentypen und Teamrollen frei;
+  weitere Belohnungen und Inhalte folgen.
+- Nur eine aktive Aktion (Äpfel ernten); keine Ingame-Ereignisse oder Zufall.
+- Keine Internationalisierung, kein Cloud-Speicher, keine Grafiken außer Emojis.
+- Die Offline-Simulation ist ein Kontinuumsmodell (keine diskreten Kundenankünfte);
+  Ladenphasen, Stufenschwellen und vorrangige Verarbeitung werden dabei aber exakt an
+  Ereignisgrenzen berücksichtigt.

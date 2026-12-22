@@ -1,0 +1,137 @@
+# Roadmap – Idle Shop
+
+Legende: ✅ fertig · 🔜 als Nächstes · 💡 geplant / noch zu besprechen
+
+Die Reihenfolge ist ein Vorschlag. Wir entscheiden gemeinsam, welches Feature als Nächstes
+entwickelt wird – jeweils mit kurzem Design-Check, dann Engine + Tests, UI und Doku.
+
+## M0 – Projektfundament ✅
+
+- [x] Vite + React + TypeScript, Vitest, ESLint, Build-Skripte
+- [x] Spielkern getrennt von Oberfläche (`src/game/` ohne React/DOM)
+- [x] Datengetriebene Inhalte (Waren, Erzeuger, Ausbauten, Ausbaustufen)
+- [x] Zustandstypen, Startzustand, reine Simulationsfunktionen
+- [x] Speichern/Laden mit Schema-Version, Validierung und `localStorage`
+- [x] Offline-Fortschritt (Deckelung, Zusammenfassung)
+- [x] Zahlen-, Geld- und Zeitformatierung (deutsch, kompakte Suffixe)
+- [x] Unit-Tests für Engine, Save und Formatierung
+- [x] Spielkonzept, Roadmap und Architektur dokumentiert
+
+## M1 – Spielbare Hofladen-Basis ✅ (v0.1.0)
+
+- [x] Drei Waren: Äpfel, Kartoffeln, Eier
+- [x] Drei Erzeuger mit steigenden Kosten: Apfelbaum, Kartoffelacker, Hühnerstall
+- [x] Drei Ausbauten: Verkaufstheke, Preisschild, Erntekorb
+- [x] Automatischer Verkauf mit Nachfrage- und Lagerbegrenzung
+- [x] Aktives Ernten pro Klick
+- [x] Sechs Ausbaustufen (Hofladen → Handelskonzern) mit Fortschrittsanzeige
+- [x] Kopfbereich mit Kasse, Einnahmen pro Sekunde, Stufe und Speicherstatus
+- [x] Autosave (alle 10 s, beim Verlassen/Verstecken der Seite) + manuelles Speichern
+- [x] „Neu starten“ mit Sicherheitsabfrage
+- [x] „Willkommen zurück“-Meldung mit Offline-Übersicht
+- [x] Responsive Oberfläche (Desktop & Mobil)
+
+## M2 – Sortiment & Ladenwirtschaft 🔜
+
+Ziel: Der Hofladen fühlt sich nach echtem Laden an und die ersten Ausbaustufen schalten
+sichtbar neue Möglichkeiten frei.
+
+**Erste Scheibe umgesetzt ✅**
+
+- [x] Freischaltung von Waren und Erzeugern über Ausbaustufen (Bienenstock/Honig ab
+      Wochenmarkt, Milchkuh/Milch ab Dorfladen, Gemüsegarten/Gemüse ab Stadtladen) inklusive
+      „Gesperrt“-Hinweisen bei Erzeugern und einer Übersicht gesperrter Waren im Laden
+- [x] Stufenaufstiegs-Meldung (Toast) mit den neu freigeschalteten Waren; Ausbaustufen-Liste
+      zeigt die jeweiligen Neu-Freischaltungen
+- [x] Fortschritt bei Freischaltungen sichtbar machen (gesperrte Erzeuger zeigen die nötige
+      Stufe, neue Waren erscheinen automatisch im Laden)
+
+**Nächste Scheiben (zu besprechen)**
+
+- [ ] Lagerkapazität und/oder Regalplätze (zu besprechen: begrenztes Lager mit Ausbaustufen?)
+- [ ] Preise/Nachfrage vertiefen (zu besprechen: automatische Preise vs. eigenes Preisschild)
+- [ ] Mehr Rückmeldung im UI (z. B. „gleich geschafft“-Hinweise, Unlock-Animation)
+- [ ] Balancing-Pass: Kostenkurven, Nachfrage, neue Waren/Erzeuger, Meilensteine; Zahlengefühl prüfen
+- [x] Save-Schema v2 mit erster Migration (mit M3 umgesetzt: Personal-Feld; mit M4 auf v3 erweitert)
+- [ ] Export/Import des Spielstands als Backup (optional)
+
+## M3 – Laden-Management & Team 🔜
+
+Ziel: Aus dem Automatikverkauf wird echtes Ladenmanagement.
+
+**Erste Scheibe umgesetzt ✅ (Team + Kundentypen)**
+
+- [x] Personal einstellen (Verkäufer, Lagerist, Einkäufer) ab Dorfladen mit
+      Anschaffungskosten, Boni und Lohn als Umsatzbeteiligung (Lohnquote gedeckelt bei 70 %)
+- [x] Kundentypen mit unterschiedlichen Vorlieben und Stoßzeiten (Stammkunden, Marktbesucher,
+      Genießer, Stadtkunden) inklusive 120-Sekunden-Ladenphasenzyklus
+- [x] Team- und Kundenwerte in Simulation, UI und Tests einbinden (TeamPanel mit Lohnquote,
+      CustomerPanel mit Phase/Countdown/Stoßzeiten, Offline-Zusammenfassung mit Löhnen,
+      abschnittsweise exakte Simulation für Ticks und Offline-Zeit)
+- [x] Save-Schema v2 mit Migration für das Personal
+
+**Weitere Scheiben (zu besprechen)**
+
+- [ ] Service, Ladenatmosphäre und Kundenzufriedenheit
+- [ ] Marketing/Kampagnen für temporäre Nachfrage-Boosts
+- [ ] Sonderaufträge, Events und Belohnungen
+- [ ] Ladenausbau (Fläche, Regale, Kasse) mit sichtbarem Fortschritt
+
+## M4 – Hofausbau & Veredelung 🔜
+
+Ziel: Die Produktionsseite wächst mit – vom Rohprodukt zum veredelten Hofprodukt.
+
+**Erste Scheibe umgesetzt ✅ (Veredelung mit Kelterei, Käserei, Backstube + Getreidefeld)**
+
+- [x] Getreidefeld als neuer Erzeuger und Getreide als reine Rohware (nur Veredelung)
+- [x] Veredelung/Rezepte: Äpfel → Apfelsaft (Kelterei), Milch → Käse (Käserei),
+      Getreide → Brot (Backstube)
+- [x] Verarbeitungsbetriebe als eigene Ausbaustufen mit Rezept, Ausgangsmenge, Rohwarenbedarf
+      und Einkäufer-Rabatt; Verarbeitung zuerst, Überschuss geht in den Laden
+- [x] Neue Waren in Nachfrage der Kundentypen und Preisen eingebunden
+- [x] Rezept- und Veredelungslogik in Engine, UI (`ProcessorsPanel`) und Tests inklusive
+      abschnittsweiser Simulation, Tick-/Offline-Konsistenz, Löhnen und Lager-Leerlauf
+- [x] Save-Schema v3 mit Migration für Verarbeitungsbetriebe
+
+**Weitere Scheiben (zu besprechen)**
+
+- [ ] Weitere Betriebe auf dem Hof: Felder, Ställe, Gewächshaus
+- [ ] Qualitätsstufen und/oder Spezialitäten mit höheren Preisen
+- [ ] Optional: Zulieferer/Großeinkauf für Waren, die du nicht selbst produzierst
+- [ ] Veredelungsketten über mehrere Stufen (verarbeitete Ware als Input eines weiteren Betriebs)
+
+## M5 – Filialen & Handelskonzern 💡
+
+Ziel: Vom einzelnen Laden zum Konzern.
+
+- [ ] Filialen an verschiedenen Standorten mit eigenen Märkten und Nachfragen
+- [ ] Handelsrouten und Logistik: Waren zwischen Standorten verteilen
+- [ ] Verträge mit Lieferanten und Großkunden
+- [ ] Forschung/Technologien mit dauerhaften Verbesserungen
+- [ ] Optional: Prestige-Mechanik („Neugründung“ mit dauerhaften Boni)
+- [ ] Optional: Konkurrenz oder saisonale Ereignisse
+
+## M6 – Politur & Langzeitmotivation 💡
+
+- [ ] Erfolge und Quests/Einstiegshilfe (Tutorial-Schritte)
+- [ ] Grafik/Sprites und Sound/Musik (optional, abschaltbar)
+- [ ] Barrierefreiheit: Tastaturbedienung, reduzierte Bewegung, Kontraste
+- [ ] Mobile-Feinschliff und Performance bei großen Zahlen
+- [ ] Cloud-Speicher oder PWA-Installation/Export
+- [ ] Abschluss-Balancing und Langzeittest
+
+## Arbeitsweise pro Feature
+
+1. **Design klären:** kurzes gemeinsames Festlegen von Ziel, Regeln und offenen Fragen.
+2. **Engine zuerst:** Daten/Datentypen, reine Logik, Tests (Vitest).
+3. **UI:** Komponenten und Styles, im Browser prüfen (Buy/Ernten/Save/Offline).
+4. **Absichern:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+5. **Doku nachziehen:** Roadmap-Häkchen, ggf. Konzept/Architektur aktualisieren.
+
+### Definition of Done
+
+- Spielbarkeit im Browser geprüft, keine Konsolenfehler
+- Typecheck, Lint, Tests und Build sind grün
+- Neue Logik ist durch Tests abgedeckt
+- Speicherstände bleiben gültig (Migration bedacht, Schema-Version erhöht, falls nötig)
+- Doku (Konzept, Roadmap, Architektur) passt zum Stand
