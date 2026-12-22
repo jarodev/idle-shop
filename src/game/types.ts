@@ -42,6 +42,17 @@ export interface GoodDefinition {
   processingOnly?: boolean;
 }
 
+export interface QualityTierDefinition {
+  level: number;
+  name: string;
+  icon: string;
+  description: string;
+  /** Preisfaktor gegenüber der Standardqualität. */
+  priceMultiplier: number;
+  /** Nachfragefaktor gegenüber der Standardqualität. */
+  demandMultiplier: number;
+}
+
 export interface ProducerDefinition {
   id: ProducerId;
   name: string;
@@ -155,6 +166,8 @@ export interface GameState {
   totalEarned: number;
   /** Lagerbestand je Ware. */
   stock: Record<GoodId, number>;
+  /** Gekaufte Qualitätsstufe je Ware (0 = Standard). */
+  quality: Record<GoodId, number>;
   /** Gekaufte Stufen je Erzeuger. */
   producers: Record<ProducerId, number>;
   /** Gekaufte Stufen je Verarbeitungsbetrieb. */

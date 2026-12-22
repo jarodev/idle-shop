@@ -4,6 +4,7 @@ import {
   advance,
   buyProcessor,
   buyProducer,
+  buyQuality,
   buyStaff,
   buyUpgrade,
   createInitialState,
@@ -14,6 +15,7 @@ import {
 import { clearGame, loadGame, saveGame } from '../game/save';
 import type {
   GameState,
+  GoodId,
   ProducerId,
   ProcessorId,
   StaffId,
@@ -40,6 +42,7 @@ type UiAction =
   | { type: 'harvest' }
   | { type: 'buyProducer'; producerId: ProducerId }
   | { type: 'buyProcessor'; processorId: ProcessorId }
+  | { type: 'buyQuality'; goodId: GoodId }
   | { type: 'buyUpgrade'; upgradeId: UpgradeId }
   | { type: 'buyStaff'; staffId: StaffId }
   | { type: 'dismissStageUp' }
@@ -59,6 +62,8 @@ function uiReducer(ui: UiState, action: UiAction): UiState {
       return { ...ui, game: buyProducer(ui.game, action.producerId) };
     case 'buyProcessor':
       return { ...ui, game: buyProcessor(ui.game, action.processorId) };
+    case 'buyQuality':
+      return { ...ui, game: buyQuality(ui.game, action.goodId) };
     case 'buyUpgrade':
       return { ...ui, game: buyUpgrade(ui.game, action.upgradeId) };
     case 'buyStaff':
@@ -153,6 +158,10 @@ export function useGame() {
     dispatch({ type: 'buyProcessor', processorId });
   }, []);
 
+  const purchaseQuality = useCallback((goodId: GoodId) => {
+    dispatch({ type: 'buyQuality', goodId });
+  }, []);
+
   const purchaseUpgrade = useCallback((upgradeId: UpgradeId) => {
     dispatch({ type: 'buyUpgrade', upgradeId });
   }, []);
@@ -189,6 +198,7 @@ export function useGame() {
     harvest: harvestNow,
     buyProducer: purchaseProducer,
     buyProcessor: purchaseProcessor,
+    buyQuality: purchaseQuality,
     buyUpgrade: purchaseUpgrade,
     buyStaff: purchaseStaff,
     resetGame,

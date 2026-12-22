@@ -3,6 +3,7 @@ import {
   OFFLINE_REPORT_THRESHOLD_SECONDS,
   PROCESSORS,
   PRODUCERS,
+  QUALITY_TIERS,
   STAFF,
   UPGRADES,
 } from './content';
@@ -10,7 +11,7 @@ import { createInitialState, simulateOffline, type OfflineResult, type Simulatio
 import type { GameState } from './types';
 
 export const SAVE_KEY = 'idle-shop.save';
-export const SAVE_SCHEMA_VERSION = 3;
+export const SAVE_SCHEMA_VERSION = 4;
 
 export interface SaveFile {
   schemaVersion: number;
@@ -59,6 +60,7 @@ export function sanitizeState(input: unknown): GameState | null {
 
   const initial = createInitialState();
   const stockInput = isRecord(input.stock) ? input.stock : {};
+  const qualityInput = isRecord(input.quality) ? input.quality : {};
   const producersInput = isRecord(input.producers) ? input.producers : {};
   const processorsInput = isRecord(input.processors) ? input.processors : {};
   const upgradesInput = isRecord(input.upgrades) ? input.upgrades : {};
@@ -66,8 +68,14 @@ export function sanitizeState(input: unknown): GameState | null {
   const statsInput = isRecord(input.stats) ? input.stats : {};
 
   const stock = { ...initial.stock };
+  const maxQualityLevel = QUALITY_TIERS.length - 1;
+  const quality = { ...initial.quality };
   for (const good of GOODS) {
     stock[good.id] = readNonNegativeNumber(stockInput[good.id], initial.stock[good.id]);
+    quality[good.id] = Math.min(
+      maxQualityLevel,
+      readLevel(qualityInput[good.id], initial.quality[good.id]),
+    );
   }
 
   const producers = { ...initial.producers };
@@ -97,6 +105,7 @@ export function sanitizeState(input: unknown): GameState | null {
     money: readNonNegativeNumber(input.money, initial.money),
     totalEarned: readNonNegativeNumber(input.totalEarned, initial.totalEarned),
     stock,
+    quality,
     producers,
     processors,
     upgrades,
@@ -136,6 +145,17 @@ function migrateState(state: unknown, fromVersion: number): unknown {
         ? migrated.processors
         : { kelterei: 0, kaeserei: 0, backstube: 0 },
     };
+  }
+
+  if (fromVersion < 4) {
+    // v4: Qualitätsstufen je Ware kommen dazu; ältere Spielstände starten auf Standard.
+    const quality: Record<string, number> = isRecord(migrated.quality)
+      ? { ...migrated.quality }
+      : {};
+    for (const good of GOODS) {
+      if (typeof quality[good.id] !== 'number') quality[good.id] = 0;
+    }
+    migrated = { ...migrated, quality };
   }
 
   return migrated;

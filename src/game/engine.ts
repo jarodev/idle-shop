@@ -12,6 +12,12 @@ import {
   PRODUCER_BY_ID,
   PROCESSORS,
   PROCESSOR_BY_ID,
+  QUALITY_COST_GROWTH,
+  QUALITY_COST_PER_BASE_PRICE,
+  QUALITY_MIN_COST,
+  QUALITY_TIER_BY_LEVEL,
+  QUALITY_TIERS,
+  QUALITY_UNLOCK_LEVEL,
   SHOP_PHASES,
   STAFF,
   STAFF_BY_ID,
@@ -29,6 +35,7 @@ import type {
   ProducerId,
   ProcessorDefinition,
   ProcessorId,
+  QualityTierDefinition,
   ShopPhaseDefinition,
   StaffDefinition,
   StaffEffect,
@@ -75,6 +82,10 @@ function zeroGoodsRecord(): Record<GoodId, number> {
   };
 }
 
+function zeroQualityRecord(): Record<GoodId, number> {
+  return { ...zeroGoodsRecord() };
+}
+
 function zeroStaffRecord(): Record<StaffId, number> {
   return { verkaeufer: 0, lagerist: 0, einkaeufer: 0 };
 }
@@ -88,6 +99,7 @@ export function createInitialState(): GameState {
     money: 0,
     totalEarned: 0,
     stock: zeroGoodsRecord(),
+    quality: zeroQualityRecord(),
     producers: {
       apfelbaum: 0,
       acker: 0,
@@ -276,9 +288,78 @@ export function clickYield(state: GameState): number {
   return BASE_CLICK_YIELD + totalUpgradeEffect(state, 'clickYield');
 }
 
+// ---------------------------------------------------------------------------
+// Qualitätsstufen
+// ---------------------------------------------------------------------------
+
+/** Qualitätsstufen sind ab Dorfladen für verkaufbare Waren verfügbar. */
+export function isQualityUnlocked(state: GameState): boolean {
+  return getStage(state).level >= QUALITY_UNLOCK_LEVEL;
+}
+
+/** Höchste Qualitätsstufe (Index in QUALITY_TIERS). */
+export function maxQualityLevel(): number {
+  return QUALITY_TIERS.length - 1;
+}
+
+export function qualityLevel(state: GameState, goodId: GoodId): number {
+  if (GOOD_BY_ID[goodId].processingOnly) return 0;
+  const level = state.quality[goodId] ?? 0;
+  return Math.min(maxQualityLevel(), Math.max(0, Math.floor(level)));
+}
+
+export function qualityTier(state: GameState, goodId: GoodId): QualityTierDefinition {
+  return QUALITY_TIER_BY_LEVEL[qualityLevel(state, goodId)] ?? QUALITY_TIERS[0];
+}
+
+/** Preisfaktor durch die Qualitätsstufe einer Ware. */
+export function qualityPriceMultiplier(state: GameState, goodId: GoodId): number {
+  return qualityTier(state, goodId).priceMultiplier;
+}
+
+/** Nachfragefaktor durch die Qualitätsstufe einer Ware. */
+export function qualityDemandMultiplier(state: GameState, goodId: GoodId): number {
+  return qualityTier(state, goodId).demandMultiplier;
+}
+
+/** Kosten für die nächste Qualitätsstufe einer Ware. */
+export function qualityCost(state: GameState, goodId: GoodId): number {
+  const good = GOOD_BY_ID[goodId];
+  const level = qualityLevel(state, goodId);
+  const base = Math.max(QUALITY_MIN_COST, good.basePrice * QUALITY_COST_PER_BASE_PRICE);
+  return base * QUALITY_COST_GROWTH ** level * costMultiplier(state);
+}
+
+export function canBuyQuality(state: GameState, goodId: GoodId): boolean {
+  if (!isQualityUnlocked(state)) return false;
+  if (GOOD_BY_ID[goodId].processingOnly) return false;
+  if (!isGoodUnlocked(state, goodId)) return false;
+  if (qualityLevel(state, goodId) >= maxQualityLevel()) return false;
+  return state.money >= qualityCost(state, goodId);
+}
+
+export function buyQuality(previous: GameState, goodId: GoodId): GameState {
+  if (!canBuyQuality(previous, goodId)) return previous;
+  const cost = qualityCost(previous, goodId);
+  if (!Number.isFinite(cost) || previous.money < cost) return previous;
+
+  return {
+    ...previous,
+    money: previous.money - cost,
+    quality: {
+      ...previous.quality,
+      [goodId]: qualityLevel(previous, goodId) + 1,
+    },
+  };
+}
+
 /** Aktueller Verkaufspreis einer Ware in Euro. */
 export function priceOf(state: GameState, goodId: GoodId): number {
-  return GOOD_BY_ID[goodId].basePrice * priceMultiplier(state);
+  return (
+    GOOD_BY_ID[goodId].basePrice *
+    priceMultiplier(state) *
+    qualityPriceMultiplier(state, goodId)
+  );
 }
 
 /** Aktuelle Nachfrage nach einer Ware in Einheiten pro Sekunde (inkl. Stoßzeit). */
@@ -288,7 +369,11 @@ export function demandRate(
   playTime = state.stats.playTime,
 ): number {
   if (!isGoodUnlocked(state, goodId)) return 0;
-  return baseCustomerDemand(state, goodId, playTime) * demandMultiplier(state);
+  return (
+    baseCustomerDemand(state, goodId, playTime) *
+    demandMultiplier(state) *
+    qualityDemandMultiplier(state, goodId)
+  );
 }
 
 function rawProductionRate(state: GameState, goodId: GoodId): number {
@@ -479,10 +564,12 @@ function computeFlows(
     const processedOutput = processedByGood[good.id];
     const desiredInput = desiredInputs[good.id];
     const processingInput = desiredInput * utilization[good.id];
+    const qualityDemandMul = qualityDemandMultiplier(state, good.id);
+    const qualityPriceMul = qualityPriceMultiplier(state, good.id);
     const demand = good.processingOnly
       ? 0
-      : customerDemandAt(stageLevel, phaseId, good.id) * demandMul;
-    const price = good.basePrice * priceMul;
+      : customerDemandAt(stageLevel, phaseId, good.id) * demandMul * qualityDemandMul;
+    const price = good.basePrice * priceMul * qualityPriceMul;
     const currentStock = stock[good.id] ?? 0;
 
     let soldRate: number;

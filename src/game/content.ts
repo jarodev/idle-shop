@@ -8,6 +8,7 @@ import type {
   ProducerId,
   ProcessorDefinition,
   ProcessorId,
+  QualityTierDefinition,
   ShopPhaseDefinition,
   StaffDefinition,
   StaffId,
@@ -104,6 +105,43 @@ export const GOODS: readonly GoodDefinition[] = [
     unlockLevel: 3,
   },
 ];
+
+/** Qualitätsstufen für verkaufbare Waren (ab Dorfladen). */
+export const QUALITY_UNLOCK_LEVEL = 2;
+
+export const QUALITY_TIERS: readonly QualityTierDefinition[] = [
+  {
+    level: 0,
+    name: 'Standard',
+    icon: '⭐',
+    description: 'Solide Hofware ohne Zuschlag.',
+    priceMultiplier: 1,
+    demandMultiplier: 1,
+  },
+  {
+    level: 1,
+    name: 'Fein',
+    icon: '✨',
+    description: 'Sorgfältig ausgewählt: 25 % höherer Preis, 10 % weniger Nachfrage.',
+    priceMultiplier: 1.25,
+    demandMultiplier: 0.9,
+  },
+  {
+    level: 2,
+    name: 'Premium',
+    icon: '👑',
+    description: 'Beste Hofqualität: 60 % höherer Preis, 25 % weniger Nachfrage.',
+    priceMultiplier: 1.6,
+    demandMultiplier: 0.75,
+  },
+];
+
+/** Grundkosten der ersten Qualitätsstufe je Basispreis-Euro. */
+export const QUALITY_COST_PER_BASE_PRICE = 60;
+/** Mindestkosten der ersten Qualitätsstufe. */
+export const QUALITY_MIN_COST = 200;
+/** Kostenfaktor je weiterer Qualitätsstufe. */
+export const QUALITY_COST_GROWTH = 5;
 
 export const PRODUCERS: readonly ProducerDefinition[] = [
   {
@@ -410,6 +448,10 @@ export const STAGES: readonly StageDefinition[] = [
     threshold: 250_000_000,
   },
 ];
+
+export const QUALITY_TIER_BY_LEVEL: Record<number, QualityTierDefinition> = Object.fromEntries(
+  QUALITY_TIERS.map((tier) => [tier.level, tier]),
+) as Record<number, QualityTierDefinition>;
 
 export const GOOD_BY_ID: Record<GoodId, GoodDefinition> = Object.fromEntries(
   GOODS.map((good) => [good.id, good]),

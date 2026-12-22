@@ -1,20 +1,26 @@
-import { GOODS, STAGES } from '../../game/content';
+import { GOODS, QUALITY_TIERS, STAGES } from '../../game/content';
 import {
+  canBuyQuality,
   clickYield,
   demandRate,
   isGoodUnlocked,
+  isQualityUnlocked,
   priceOf,
+  qualityCost,
+  qualityLevel,
+  qualityTier,
   supplyRate,
 } from '../../game/engine';
 import { formatAmount, formatMoney, formatNumber } from '../../game/format';
-import type { GameState } from '../../game/types';
+import type { GameState, GoodId } from '../../game/types';
 
 interface ShopPanelProps {
   state: GameState;
   onHarvest: () => void;
+  onBuyQuality: (goodId: GoodId) => void;
 }
 
-export function ShopPanel({ state, onHarvest }: ShopPanelProps) {
+export function ShopPanel({ state, onHarvest, onBuyQuality }: ShopPanelProps) {
   const yieldPerClick = clickYield(state);
   const unlockedGoods = GOODS.filter((good) => isGoodUnlocked(state, good.id));
   const lockedGoods = GOODS.filter((good) => !isGoodUnlocked(state, good.id));
@@ -27,7 +33,8 @@ export function ShopPanel({ state, onHarvest }: ShopPanelProps) {
             🏪 Hofladen
           </h2>
           <p className="panel__subtitle">
-            Deine Ware verkauft sich automatisch, solange Kunden sie nachfragen.
+            Deine Ware verkauft sich automatisch, solange Kunden sie nachfragen. Ab 🏪
+            Dorfladen verfeinerst du Waren mit Qualitätsstufen.
           </p>
         </div>
         <button type="button" className="harvest-button" onClick={onHarvest}>
@@ -43,6 +50,12 @@ export function ShopPanel({ state, onHarvest }: ShopPanelProps) {
           const demand = demandRate(state, good.id);
           const price = priceOf(state, good.id);
           const idle = production <= 0 && stock <= 0;
+          const sellable = !good.processingOnly;
+          const currentQuality = qualityLevel(state, good.id);
+          const currentTier = qualityTier(state, good.id);
+          const nextTier = sellable ? QUALITY_TIERS[currentQuality + 1] : undefined;
+          const qualityUnlocked = isQualityUnlocked(state);
+          const qualityAffordable = canBuyQuality(state, good.id);
 
           return (
             <li key={good.id} className={`good-row ${idle ? 'good-row--idle' : ''}`}>
@@ -52,7 +65,17 @@ export function ShopPanel({ state, onHarvest }: ShopPanelProps) {
               <div className="good-row__main">
                 <div className="good-row__head">
                   <strong>{good.name}</strong>
-                  <span className="good-row__stock">Lager: {formatAmount(stock)}</span>
+                  <span className="good-row__head-meta">
+                    {sellable && currentQuality > 0 && (
+                      <span
+                        className="quality-badge"
+                        title={`${currentTier.name}: ${currentTier.description}`}
+                      >
+                        {currentTier.icon} {currentTier.name}
+                      </span>
+                    )}
+                    <span className="good-row__stock">Lager: {formatAmount(stock)}</span>
+                  </span>
                 </div>
                 <div className="good-row__meta">
                   <span title="Erzeugte Menge pro Sekunde (inkl. Veredelung)">
@@ -73,6 +96,26 @@ export function ShopPanel({ state, onHarvest }: ShopPanelProps) {
                     </>
                   )}
                 </div>
+                {sellable && qualityUnlocked && (
+                  <div className="good-row__quality">
+                    <span className="quality-badge" title={currentTier.description}>
+                      {currentTier.icon} {currentTier.name}
+                    </span>
+                    {nextTier ? (
+                      <button
+                        type="button"
+                        className="quality-button"
+                        disabled={!qualityAffordable}
+                        title={nextTier.description}
+                        onClick={() => onBuyQuality(good.id)}
+                      >
+                        Auf {nextTier.icon} {nextTier.name} · {formatMoney(qualityCost(state, good.id))}
+                      </button>
+                    ) : (
+                      <span className="quality-max">Beste Qualität erreicht</span>
+                    )}
+                  </div>
+                )}
               </div>
             </li>
           );

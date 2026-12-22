@@ -48,7 +48,11 @@ export default function App() {
 
       <main className="layout">
         <div className="main-column">
-          <ShopPanel state={state} onHarvest={game.harvest} />
+          <ShopPanel
+            state={state}
+            onHarvest={game.harvest}
+            onBuyQuality={game.buyQuality}
+          />
           <ProducersPanel state={state} onBuy={game.buyProducer} />
           <ProcessorsPanel state={state} onBuy={game.buyProcessor} />
           <TeamPanel state={state} onBuy={game.buyStaff} />
