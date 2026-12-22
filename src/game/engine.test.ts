@@ -6,10 +6,12 @@ import {
   baseCustomerDemand,
   buyProcessor,
   buyProducer,
+  buyQuality,
   buyStaff,
   buyUpgrade,
   canBuyProcessor,
   canBuyProducer,
+  canBuyQuality,
   canBuyStaff,
   canBuyUpgrade,
   clickYield,
@@ -30,9 +32,13 @@ import {
   isGoodUnlocked,
   isProcessorUnlocked,
   isProducerUnlocked,
+  isQualityUnlocked,
   isStaffUnlocked,
   priceMultiplier,
   priceOf,
+  qualityCost,
+  qualityLevel,
+  qualityTier,
   processedOutputRate,
   processorActualOutput,
   processorCost,
@@ -54,11 +60,12 @@ import {
 import type { GameState } from './types';
 
 type StatePatch = Partial<
-  Omit<GameState, 'stock' | 'producers' | 'processors' | 'upgrades' | 'staff' | 'stats'>
+  Omit<GameState, 'stock' | 'producers' | 'processors' | 'quality' | 'upgrades' | 'staff' | 'stats'>
 > & {
   stock?: Partial<GameState['stock']>;
   producers?: Partial<GameState['producers']>;
   processors?: Partial<GameState['processors']>;
+  quality?: Partial<GameState['quality']>;
   upgrades?: Partial<GameState['upgrades']>;
   staff?: Partial<GameState['staff']>;
   stats?: Partial<GameState['stats']>;
@@ -72,6 +79,7 @@ function withState(patch: StatePatch): GameState {
     stock: { ...initial.stock, ...patch.stock },
     producers: { ...initial.producers, ...patch.producers },
     processors: { ...initial.processors, ...patch.processors },
+    quality: { ...initial.quality, ...patch.quality },
     upgrades: { ...initial.upgrades, ...patch.upgrades },
     staff: { ...initial.staff, ...patch.staff },
     stats: { ...initial.stats, ...patch.stats },
@@ -105,6 +113,18 @@ describe('Startzustand', () => {
       gemuesegarten: 0,
     });
     expect(state.processors).toEqual({ kelterei: 0, kaeserei: 0, backstube: 0 });
+    expect(state.quality).toEqual({
+      apfel: 0,
+      kartoffel: 0,
+      ei: 0,
+      honig: 0,
+      apfelsaft: 0,
+      milch: 0,
+      getreide: 0,
+      kaese: 0,
+      brot: 0,
+      gemuese: 0,
+    });
     expect(state.upgrades).toEqual({ verkaufstheke: 0, preisschild: 0, erntekorb: 0 });
     expect(state.staff).toEqual({ verkaeufer: 0, lagerist: 0, einkaeufer: 0 });
     expect(totalIncomePerSecond(state)).toBe(0);
@@ -773,6 +793,97 @@ describe('Veredelung', () => {
     expect(stepState.stock.brot).toBeCloseTo(whole.state.stock.brot, 3);
     expect(stepState.stats.totalSold).toBeCloseTo(whole.state.stats.totalSold, 3);
     expect(earned).toBeCloseTo(whole.summary.moneyEarned, 3);
+  });
+});
+
+describe('Qualitätsstufen', () => {
+  it('sind ab Dorfladen verfügbar', () => {
+    const hofladen = withState({ totalEarned: 0 });
+    expect(isQualityUnlocked(hofladen)).toBe(false);
+
+    const dorfladen = withState({ totalEarned: 25_000 });
+    expect(isQualityUnlocked(dorfladen)).toBe(true);
+  });
+
+  it('sind für reine Rohwaren (Getreide) nicht verfügbar', () => {
+    const dorfladen = withState({ totalEarned: 25_000 });
+    expect(canBuyQuality(dorfladen, 'getreide')).toBe(false);
+    expect(qualityLevel(dorfladen, 'getreide')).toBe(0);
+  });
+
+  it('erhöhen Preis und verringern Nachfrage pro Stufe', () => {
+    const dorfladen = withState({ money: 10_000, totalEarned: 25_000 });
+    expect(qualityLevel(dorfladen, 'apfel')).toBe(0);
+    expect(qualityTier(dorfladen, 'apfel').level).toBe(0);
+
+    const nachKauf = buyQuality(dorfladen, 'apfel');
+    expect(qualityLevel(nachKauf, 'apfel')).toBe(1);
+    expect(qualityTier(nachKauf, 'apfel').name).toBe('Fein');
+    expect(priceOf(nachKauf, 'apfel')).toBeCloseTo(priceOf(dorfladen, 'apfel') * 1.25);
+    expect(demandRate(nachKauf, 'apfel')).toBeCloseTo(demandRate(dorfladen, 'apfel') * 0.9);
+
+    const premium = buyQuality(nachKauf, 'apfel');
+    expect(qualityLevel(premium, 'apfel')).toBe(2);
+    expect(qualityTier(premium, 'apfel').name).toBe('Premium');
+    expect(priceOf(premium, 'apfel')).toBeCloseTo(priceOf(dorfladen, 'apfel') * 1.6);
+    expect(demandRate(premium, 'apfel')).toBeCloseTo(demandRate(dorfladen, 'apfel') * 0.75);
+
+    const nichtMehr = buyQuality(premium, 'apfel');
+    expect(qualityLevel(nichtMehr, 'apfel')).toBe(2);
+    expect(canBuyQuality(nichtMehr, 'apfel')).toBe(false);
+  });
+
+  it('können vor Dorfladen nicht gekauft werden', () => {
+    const hofladen = withState({ money: 100_000 });
+    expect(canBuyQuality(hofladen, 'apfel')).toBe(false);
+    expect(buyQuality(hofladen, 'apfel')).toBe(hofladen);
+  });
+
+  it('kosten Geld und steigern sich mit jeder Stufe', () => {
+    const dorfladen = withState({ money: 10_000, totalEarned: 25_000 });
+    const ersteKosten = qualityCost(dorfladen, 'apfel');
+    expect(ersteKosten).toBeGreaterThan(0);
+
+    const nachErsten = buyQuality(dorfladen, 'apfel');
+    expect(nachErsten.money).toBeCloseTo(dorfladen.money - ersteKosten);
+
+    const zweiteKosten = qualityCost(nachErsten, 'apfel');
+    expect(zweiteKosten).toBeGreaterThan(ersteKosten);
+
+    const nachZweiten = buyQuality(nachErsten, 'apfel');
+    expect(nachZweiten.money).toBeCloseTo(nachErsten.money - zweiteKosten);
+  });
+
+  it('berücksichtigen den Einkäufer-Rabatt bei den Kosten', () => {
+    const dorfladen = withState({ totalEarned: 25_000 });
+    const mitEinkaeufer = withState({
+      totalEarned: 25_000,
+      staff: { einkaeufer: 1 },
+    });
+    expect(qualityCost(mitEinkaeufer, 'apfel')).toBeCloseTo(
+      qualityCost(dorfladen, 'apfel') * 0.95,
+    );
+  });
+
+  it('ziehen bei 100-ms-Ticks dasselbe Ergebnis nach wie ein großer Zeitschritt mit Qualität', () => {
+    const state = withState({
+      totalEarned: 25_000,
+      money: 500,
+      stock: { apfel: 20, kartoffel: 10, ei: 5 },
+      quality: { apfel: 2, kartoffel: 1 },
+      upgrades: { preisschild: 1 },
+      staff: { verkaeufer: 1 },
+      stats: { playTime: 10 },
+    });
+    const whole = advance(state, 100);
+    let stepState = state;
+    for (let i = 0; i < 1000; i += 1) {
+      const step = advance(stepState, 0.1);
+      stepState = step.state;
+    }
+    expect(stepState.money).toBeCloseTo(whole.state.money, 3);
+    expect(stepState.stock.apfel).toBeCloseTo(whole.state.stock.apfel, 3);
+    expect(stepState.stock.kartoffel).toBeCloseTo(whole.state.stock.kartoffel, 3);
   });
 });
 

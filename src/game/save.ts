@@ -149,11 +149,12 @@ function migrateState(state: unknown, fromVersion: number): unknown {
 
   if (fromVersion < 4) {
     // v4: Qualitätsstufen je Ware kommen dazu; ältere Spielstände starten auf Standard.
-    const quality: Record<string, number> = isRecord(migrated.quality)
-      ? { ...migrated.quality }
-      : {};
+    const qualityInput = isRecord(migrated.quality) ? migrated.quality : {};
+    const quality: Record<string, number> = {};
     for (const good of GOODS) {
-      if (typeof quality[good.id] !== 'number') quality[good.id] = 0;
+      const value = qualityInput[good.id];
+      quality[good.id] =
+        typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
     }
     migrated = { ...migrated, quality };
   }

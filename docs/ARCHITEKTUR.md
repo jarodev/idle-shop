@@ -3,8 +3,8 @@
 ## Ziele
 
 - **Reine Spiellogik:** `src/game/` kennt weder React noch das DOM und ist vollständig testbar.
-- **Datengetrieben:** Waren, Erzeuger, Verarbeitungsbetriebe (Veredelung), Ausbauten, Personal,
-  Kundentypen, Ladenphasen und Stufen stehen als Daten in `content.ts`.
+- **Datengetrieben:** Waren, Erzeuger, Verarbeitungsbetriebe (Veredelung), Qualitätsstufen,
+  Ausbauten, Personal, Kundentypen, Ladenphasen und Stufen stehen als Daten in `content.ts`.
 - **Deterministisch & exakt:** Die Simulation rechnet Zeitschritte abschnittsweise exakt aus –
   an Ereignisgrenzen (Phasenwechsel, Stufenschwelle, leeres Lager durch Verkauf oder vorrangige
   Verarbeitung) wird der Abschnitt geteilt. Dadurch liefern 100-ms-Ticks und Offline-Zeit
@@ -44,7 +44,7 @@
 | Datei / Ordner | Aufgabe |
 | --- | --- |
 | `src/game/types.ts` | ID-Typen, Definitions-Interfaces, `GameState` |
-| `src/game/content.ts` | Alle Spielinhalte und Balance-Werte (inkl. Veredelung, Personal, Kunden, Phasen, Deckel), Konstanten |
+| `src/game/content.ts` | Alle Spielinhalte und Balance-Werte (inkl. Veredelung, Qualitätsstufen, Personal, Kunden, Phasen, Deckel), Konstanten |
 | `src/game/engine.ts` | Startzustand, abgeleitete Werte, Flussberechnung, `advance`, Offline, Aktionen, Stufen |
 | `src/game/save.ts` | `serializeSave`, `parseSave`, `sanitizeState`, Speicherfunktionen |
 | `src/game/format.ts` | `formatNumber`, `formatMoney`, `formatDuration` … (deutsches Format) |
@@ -62,6 +62,7 @@ interface GameState {
   stock: Record<GoodId, number>;                // Lagerbestand je Ware
   producers: Record<ProducerId, number>;        // Stufe je Erzeuger
   processors: Record<ProcessorId, number>;      // Stufe je Verarbeitungsbetrieb
+  quality: Record<GoodId, number>;              // Qualitätsstufe je Ware (0 = Standard)
   upgrades: Record<UpgradeId, number>;          // Stufe je Ausbau
   staff: Record<StaffId, number>;               // eingestellte Mitarbeiter je Rolle
   stats: { playTime: number; clicks: number; totalSold: number };
@@ -113,6 +114,11 @@ Mit `A` = Zufluss/s, `D` = Nachfrage/s, `S` = Lager zu Beginn, `T` = Abschnittsl
 
 Waren mit `processingOnly: true` (Getreide) haben keine Laden-Nachfrage (`D = 0`) und werden
 nur verarbeitet.
+
+**Qualitätsstufen:** Jede verkäufliche Ware hat eine Qualitätsstufe (0 = Standard, 1 = Fein,
+2 = Premium). Jede Stufe ändert Preis (`priceMultiplier`) und Nachfrage (`demandMultiplier`)
+der Ware. `computeFlows` bezieht beide Faktoren in die Berechnung von `price` und `demand`
+ein. Getreide (`processingOnly`) hat keine Qualitätsstufe.
 
 Innerhalb eines Abschnitts sind Produktion, Veredelung, Nachfrage und Preis konstant.
 `advance` teilt den Zeitschritt an folgenden **Ereignisgrenzen** in Abschnitte:
@@ -186,6 +192,9 @@ Freigeschaltet     = Stufe ≥ unlockLevel (Ware, Betrieb, Teamrolle, Kundentyp)
 - Verarbeitungsbetriebe haben ein `unlockLevel` (Kelterei ab Wochenmarkt, Käserei und
   Backstube ab Dorfladen); `isProcessorUnlocked` und `processorsUnlockedAt(level)` steuern
   Freischaltung und Anzeige. Ein Betrieb läuft nur, wenn zusätzlich seine Rohware frei ist.
+- Qualitätsstufen (Standard/Fein/Premium) werden ab Dorfladen für verkäufliche Waren freigeschaltet;
+  `isQualityUnlocked`, `qualityLevel`, `qualityTier`, `qualityCost` und `buyQuality` steuern sie.
+  Qualitätsstufen beeinflussen Preis und Nachfrage der Waren.
 - Personalrollen haben ein `unlockLevel` (alle ab Dorfladen); `isStaffUnlocked` und
   `staffUnlockedAt(level)` steuern Freischaltung und Anzeige.
 - Kundentypen haben ein `unlockLevel`; `isCustomerTypeUnlocked` und
@@ -207,11 +216,11 @@ werden in `totalUpgradeEffect`/`totalStaffEffect`, in den Formeln und in der UI 
 ### Aktionen
 
 - `harvest(state)` legt `clickYield(state)` Äpfel ins Lager und erhöht den Klick-Zähler.
-- `buyProducer(state, id)`, `buyProcessor(state, id)`, `buyUpgrade(state, id)` und
-  `buyStaff(state, id)` prüfen Freischaltung und Kosten und geben bei zu wenig Geld
-  **denselben** Zustand zurück (kein Kauf).
-- `canBuyProducer`/`canBuyProcessor`/`canBuyUpgrade`/`canBuyStaff` kapseln die Prüfung für die
-  UI; die Kosten berücksichtigen den Einkäufer-Rabatt.
+- `buyProducer(state, id)`, `buyProcessor(state, id)`, `buyQuality(state, goodId)`,
+  `buyUpgrade(state, id)` und `buyStaff(state, id)` prüfen Freischaltung und Kosten und geben
+  bei zu wenig Geld **denselben** Zustand zurück (kein Kauf).
+- `canBuyProducer`/`canBuyProcessor`/`canBuyQuality`/`canBuyUpgrade`/`canBuyStaff` kapseln die
+  Prüfung für die UI; die Kosten berücksichtigen den Einkäufer-Rabatt.
 - Alle Aktionen liefern ein neues `GameState`-Objekt; Eingaben werden nie mutiert.
 
 ### Offline-Fortschritt
@@ -222,7 +231,8 @@ werden in `totalUpgradeEffect`/`totalStaffEffect`, in den Formeln und in der UI 
 2. `applied = min(elapsed, OFFLINE_CAP_SECONDS)` (8 Stunden).
 3. `advance(state, applied)` liefert neuen Zustand + Zusammenfassung
    (`moneyEarned` netto, `wagesPaid`, `goodsProduced` inkl. Veredelung, `goodsSold` je Ware);
-   Löhne, Ladenphasen und vorrangige Verarbeitung laufen dabei genauso wie im laufenden Tick.
+   Löhne, Ladenphasen, vorrangige Verarbeitung und Qualitätsstufen (Preis-/Nachfragefaktor)
+   laufen dabei genauso wie im laufenden Tick.
 4. `capped = elapsed > applied`.
 
 Beim Laden gilt `elapsed = max(0, (now − savedAt) / 1000)`. Eine „Willkommen zurück“-Meldung
@@ -235,7 +245,7 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ```json
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "savedAt": 1797927914370,
   "state": {
     "money": 12.5,
@@ -244,6 +254,7 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
       "apfel": 2, "kartoffel": 0, "ei": 0, "honig": 0, "apfelsaft": 0,
       "milch": 0, "getreide": 0, "kaese": 0, "brot": 0, "gemuese": 0
     },
+    "quality": { "apfel": 0, "kartoffel": 0, "ei": 0, "honig": 0, "apfelsaft": 0, "milch": 0, "getreide": 0, "kaese": 0, "brot": 0, "gemuese": 0 },
     "producers": {
       "apfelbaum": 1, "acker": 0, "huehnerstall": 0, "bienenstock": 0,
       "milchkuh": 0, "getreidefeld": 0, "gemuesegarten": 0
@@ -267,10 +278,11 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ### Schema-Migration
 
-Aktuell ist `SAVE_SCHEMA_VERSION = 3`. `migrateState` ergänzt schrittweise das Personal-Feld
-(`staff`, v1 → v2) und die Verarbeitungsbetriebe (`processors`, v2 → v3) mit null Stufen;
-danach füllt `sanitizeState` alle fehlenden Einzelwerte (Waren, Erzeuger, Betriebe,
-Ausbauten, Mitarbeiter) auf. Für künftige Versionen:
+Aktuell ist `SAVE_SCHEMA_VERSION = 4`. `migrateState` ergänzt schrittweise das Personal-Feld
+(`staff`, v1 → v2), die Verarbeitungsbetriebe (`processors`, v2 → v3) und die
+Qualitätsstufen (`quality`, v3 → v4) mit Startwerten; danach füllt `sanitizeState` alle
+fehlenden Einzelwerte (Waren, Erzeuger, Betriebe, Qualitätsstufen, Ausbauten, Mitarbeiter)
+auf. Für künftige Versionen:
 
 1. `SAVE_SCHEMA_VERSION` in `save.ts` erhöhen.
 2. In `migrateState` (aufgerufen von `parseSave` vor `sanitizeState`) ältere Versionen
@@ -283,18 +295,19 @@ Ausbauten, Mitarbeiter) auf. Für künftige Versionen:
 Beispiel: neue Ware + Erzeuger.
 
 1. `types.ts`: ID zur passenden Union ergänzen (`GoodId`, `ProducerId`, …).
-2. `content.ts`: Definition in `GOODS` / `PRODUCERS` / `PROCESSORS` / `UPGRADES` / `STAFF` /
-   `CUSTOMER_TYPES` / `SHOP_PHASES` / `STAGES` eintragen; bei freischaltbaren Inhalten das
-   `unlockLevel` setzen (0 = ab Start). Reine Rohwaren erhalten `processingOnly: true`.
-3. `engine.ts`: Startwert in `zeroGoodsRecord()`/`zeroProcessorRecord()`/`zeroStaffRecord()`
-   und `createInitialState()` ergänzen; bei neuen Effekten die Formeln und
+2. `content.ts`: Definition in `GOODS` / `PRODUCERS` / `PROCESSORS` / `QUALITY_TIERS` /
+   `UPGRADES` / `STAFF` / `CUSTOMER_TYPES` / `SHOP_PHASES` / `STAGES` eintragen; bei
+   freischaltbaren Inhalten das `unlockLevel` setzen (0 = ab Start). Reine Rohwaren erhalten
+   `processingOnly: true`.
+3. `engine.ts`: Startwert in `zeroGoodsRecord()`/`zeroProcessorRecord()`/`zeroQualityRecord()` /
+   `zeroStaffRecord()` und `createInitialState()` ergänzen; bei neuen Effekten die Formeln und
    `totalStaffEffect` / `totalUpgradeEffect` erweitern. Neue Veredelungsrezepte werden über
    `PROCESSORS` automatisch in `computeFlows` berücksichtigt.
-4. Tests anpassen/ergänzen (`engine.test.ts`, ggf. `save.test.ts` erwartet volle Records).
+4. Tests anpassen/ergänzen (`engine.test.ts`, `save.test.ts` erwartet volle Records).
 5. UI prüfen: Die Panels rendern automatisch über die Inhaltslisten; Freischaltungen,
    „Gesperrt“-Hinweise und Stufenaufstiegs-Meldung greifen auf `unlockLevel` zurück.
-6. `sanitizeState` iteriert bereits über `GOODS`, `PRODUCERS`, `PROCESSORS`, `UPGRADES`,
-   `STAFF` – neue Felder werden automatisch mit Startwerten aufgefüllt. Bei neuen
+6. `sanitizeState` iteriert bereits über `GOODS`, `PRODUCERS`, `PROCESSORS`, `QUALITY_TIERS`,
+   `UPGRADES`, `STAFF` – neue Felder werden automatisch mit Startwerten aufgefüllt. Bei neuen
    State-Feldern zusätzlich die Schema-Version erhöhen und `migrateState` ergänzen.
 
 Neue Ausbau- oder Personal-Effekte: `UpgradeEffect`/`StaffEffect` erweitern, in
@@ -318,7 +331,7 @@ Die Stufenanzeige in `TopBar` und `JourneyPanel` passt sich automatisch an.
 - Tests liegen neben dem Code (`*.test.ts`) und werden mit `npm test` ausgeführt.
 - Vor jedem Abschluss: `npm run typecheck && npm run lint && npm test && npm run build`.
 
-## Bewusste Vereinfachungen (Stand M4, erste Scheibe)
+## Bewusste Vereinfachungen (Stand M4, Qualitätsstufen)
 
 - Ein Laden, unbegrenztes Lager; Nachfrage aus Kundentypen mit Stoßzeiten, aber ohne Sättigung.
 - Personal wirkt linear und dauerhaft; Löhne sind ein gedeckelter Umsatzanteil, keine festen

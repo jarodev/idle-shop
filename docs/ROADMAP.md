@@ -52,7 +52,7 @@ sichtbar neue Möglichkeiten frei.
 - [ ] Preise/Nachfrage vertiefen (zu besprechen: automatische Preise vs. eigenes Preisschild)
 - [ ] Mehr Rückmeldung im UI (z. B. „gleich geschafft“-Hinweise, Unlock-Animation)
 - [ ] Balancing-Pass: Kostenkurven, Nachfrage, neue Waren/Erzeuger, Meilensteine; Zahlengefühl prüfen
-- [x] Save-Schema v2 mit erster Migration (mit M3 umgesetzt: Personal-Feld; mit M4 auf v3 erweitert)
+- [x] Save-Schema v2 mit erster Migration (mit M3 umgesetzt: Personal-Feld; mit M4 auf v4 erweitert)
 - [ ] Export/Import des Spielstands als Backup (optional)
 
 ## M3 – Laden-Management & Team 🔜
@@ -91,7 +91,9 @@ Ziel: Die Produktionsseite wächst mit – vom Rohprodukt zum veredelten Hofprod
 - [x] Neue Waren in Nachfrage der Kundentypen und Preisen eingebunden
 - [x] Rezept- und Veredelungslogik in Engine, UI (`ProcessorsPanel`) und Tests inklusive
       abschnittsweiser Simulation, Tick-/Offline-Konsistenz, Löhnen und Lager-Leerlauf
-- [x] Save-Schema v3 mit Migration für Verarbeitungsbetriebe
+- [x] Save-Schema v3 mit Migration für Verarbeitungsbetriebe; auf v4 erweitert (Qualitätsstufen)
+- [x] Qualitätsstufen (Standard/Fein/Premium) für verkaufbare Waren ab Dorfladen: höherer
+      Preis, geringere Nachfrage; in ShopPanel und Save-Schema v4 eingebunden
 
 **Weitere Scheiben (zu besprechen)**
 

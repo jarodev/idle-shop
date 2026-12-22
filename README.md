@@ -8,7 +8,7 @@ Personal und Filialen.
 > **Status: Hofausbau & Veredelung** – Grundgerüst, Spielkern, Speichern/Offline-Fortschritt,
 > Hofladen-Loop, die erste Scheibe von M2 (neue Waren, Freischaltungen über Stufen und
 > Aufstiegs-Meldung), M3 (Personal mit Umsatzbeteiligung und Kundentypen mit Stoßzeiten)
-> sowie die erste Scheibe von M4 (Kelterei, Käserei und Backstube mit Getreidefeld) stehen.
+> sowie M4 (Kelterei, Käserei und Backstube mit Getreidefeld, plus Qualitätsstufen) stehen.
 > Die weiteren Features entstehen Schritt für Schritt (siehe [Roadmap](docs/ROADMAP.md)).
 
 ## Schnellstart
@@ -42,6 +42,9 @@ Danach im Browser die angezeigte Adresse öffnen (standardmäßig <http://localh
 - **Veredelung ab Wochenmarkt/Dorfladen:** Kelterei (Äpfel → Apfelsaft), Käserei
   (Milch → Käse) und Backstube (Getreide → Brot) wandeln Rohware aus dem Lager in edlere
   Produkte um. Die Verarbeitung hat Vorrang vor dem Verkauf; Getreide wird nur verarbeitet.
+- **Qualitätsstufen ab 🏪 Dorfladen:** Jede verkäufliche Ware kann auf „Fein“ (+25 % Preis,
+  −10 % Nachfrage) oder „Premium“ (+60 % Preis, −25 % Nachfrage) aufgewertet werden; die
+  Kosten steigen mit jeder Stufe.
 - **Freischaltungen über Ausbaustufen:** Honig, Apfelsaft und Kelterei ab Wochenmarkt;
   Milch, Getreide, Käse, Brot, Käserei, Backstube und Team ab Dorfladen; Gemüse ab
   Stadtladen – gesperrte Inhalte werden mit Hinweis angezeigt.
@@ -55,7 +58,7 @@ Danach im Browser die angezeigte Adresse öffnen (standardmäßig <http://localh
 - **Aktives Ernten** per Klick als Starthilfe und Beschleuniger.
 - **Sechs Ausbaustufen** vom Hofladen bis zum Handelskonzern (über den Gesamtumsatz), inklusive
   Aufstiegs-Meldung mit neu freigeschalteten Waren, Betrieben, Kunden und Teamrollen.
-- **Automatisches Speichern** im Browser (`localStorage`, Schema-Version 3 mit Migration),
+- **Automatisches Speichern** im Browser (`localStorage`, Schema-Version 4 mit Migration),
   inklusive „Neu starten“.
 - **Offline-Fortschritt** von bis zu 8 Stunden mit „Willkommen zurück“-Zusammenfassung
   (inklusive Umsatz und abgezogener Löhne).
@@ -93,7 +96,7 @@ docs/
 ## Nächste Schritte
 
 Wir entwickeln die Features einzeln und stimmen jeweils zuerst das Design ab. Als Nächstes
-bieten sich an: weitere Scheiben von Hofausbau & Veredelung (Qualitätsstufen, weitere
-Betriebe, Zulieferer), Laden-Management & Team (Service, Ladenausbau, Marketing) oder
+bieten sich an: weitere Scheiben von Hofausbau & Veredelung (weitere Betriebe, Zulieferer,
+Veredelungsketten), Laden-Management & Team (Service, Ladenausbau, Marketing) oder
 Sortiment & Ladenwirtschaft (Lagerkapazität, mehr Waren). Details und weitere Ideen stehen in
 der [Roadmap](docs/ROADMAP.md).

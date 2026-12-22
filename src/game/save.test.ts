@@ -41,6 +41,7 @@ describe('Serialisierung', () => {
     state.stock.apfelsaft = 2;
     state.producers.apfelbaum = 3;
     state.processors.kelterei = 2;
+    state.quality.apfel = 1;
     state.upgrades.preisschild = 2;
     state.stats.clicks = 42;
 
@@ -111,6 +112,18 @@ describe('Validierung des Spielzustands', () => {
       gemuesegarten: 0,
     });
     expect(state?.processors).toEqual({ kelterei: 0, kaeserei: 0, backstube: 0 });
+    expect(state?.quality).toEqual({
+      apfel: 0,
+      kartoffel: 0,
+      ei: 0,
+      honig: 0,
+      apfelsaft: 0,
+      milch: 0,
+      getreide: 0,
+      kaese: 0,
+      brot: 0,
+      gemuese: 0,
+    });
     expect(state?.upgrades).toEqual({ verkaufstheke: 0, preisschild: 0, erntekorb: 0 });
     expect(state?.staff).toEqual({ verkaeufer: 0, lagerist: 0, einkaeufer: 0 });
     expect(state?.stats).toEqual({ playTime: 0, clicks: 0, totalSold: 0 });
@@ -158,6 +171,51 @@ describe('Validierung des Spielzustands', () => {
     // Migration v1 → v3: Personal und Betriebe starten mit null Stufen.
     expect(parsed?.state.staff).toEqual({ verkaeufer: 0, lagerist: 0, einkaeufer: 0 });
     expect(parsed?.state.processors).toEqual({ kelterei: 0, kaeserei: 0, backstube: 0 });
+    // Migration v1 → v4: Qualitätsstufen starten auf Standard (0).
+    expect(parsed?.state.quality).toEqual({
+      apfel: 0,
+      kartoffel: 0,
+      ei: 0,
+      honig: 0,
+      apfelsaft: 0,
+      milch: 0,
+      getreide: 0,
+      kaese: 0,
+      brot: 0,
+      gemuese: 0,
+    });
+  });
+
+  it('migriert Spielstände der Version 3 auf Qualitätsstufen', () => {
+    const initial = createInitialState();
+    const saved = JSON.stringify({
+      schemaVersion: 3,
+      savedAt: T0,
+      state: {
+        money: initial.money,
+        totalEarned: 50_000,
+        stock: initial.stock,
+        producers: initial.producers,
+        processors: initial.processors,
+        upgrades: initial.upgrades,
+        staff: initial.staff,
+        stats: initial.stats,
+      },
+    });
+    const parsed = parseSave(saved, T0);
+    // Migration v3 → v4: Qualitätsstufen kommen dazu und starten auf Standard.
+    expect(parsed?.state.quality).toEqual({
+      apfel: 0,
+      kartoffel: 0,
+      ei: 0,
+      honig: 0,
+      apfelsaft: 0,
+      milch: 0,
+      getreide: 0,
+      kaese: 0,
+      brot: 0,
+      gemuese: 0,
+    });
   });
 
   it('bereinigt ungültige Werte', () => {
@@ -167,6 +225,7 @@ describe('Validierung des Spielzustands', () => {
       stock: { apfel: -3, kartoffel: 2.5, ei: 'x', apfelsaft: 1.5 },
       producers: { apfelbaum: 2.9, acker: -1, huehnerstall: Number.NaN, getreidefeld: 2.2 },
       processors: { kelterei: 1.9, kaeserei: -2, backstube: 'x' },
+      quality: { apfel: 9, kartoffel: -1, ei: 'x' },
       upgrades: { preisschild: 1.7, erntekorb: Number.POSITIVE_INFINITY },
       staff: { verkaeufer: 2.9, lagerist: -1, einkaeufer: 'x' },
       stats: { playTime: 12.5, clicks: -4, totalSold: 9 },
@@ -197,6 +256,7 @@ describe('Validierung des Spielzustands', () => {
       gemuesegarten: 0,
     });
     expect(state?.processors).toEqual({ kelterei: 1, kaeserei: 0, backstube: 0 });
+    expect(state?.quality).toEqual({ apfel: 2, kartoffel: 0, ei: 0, honig: 0, apfelsaft: 0, milch: 0, getreide: 0, kaese: 0, brot: 0, gemuese: 0 });
     expect(state?.upgrades).toEqual({ verkaufstheke: 0, preisschild: 1, erntekorb: 0 });
     expect(state?.staff).toEqual({ verkaeufer: 2, lagerist: 0, einkaeufer: 0 });
     expect(state?.stats).toEqual({ playTime: 12.5, clicks: 0, totalSold: 9 });
@@ -221,6 +281,18 @@ describe('Validierung des Spielzustands', () => {
     expect(parsed?.state.staff).toEqual({ verkaeufer: 2, lagerist: 1, einkaeufer: 0 });
     // Migration v2 → v3: Betriebe kommen dazu und starten auf Stufe 0.
     expect(parsed?.state.processors).toEqual({ kelterei: 0, kaeserei: 0, backstube: 0 });
+    expect(parsed?.state.quality).toEqual({
+      apfel: 0,
+      kartoffel: 0,
+      ei: 0,
+      honig: 0,
+      apfelsaft: 0,
+      milch: 0,
+      getreide: 0,
+      kaese: 0,
+      brot: 0,
+      gemuese: 0,
+    });
   });
 
   it('akzeptiert keine Nicht-Objekte', () => {
