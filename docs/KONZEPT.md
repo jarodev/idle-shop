@@ -280,6 +280,16 @@ Die Reihenfolge und Details stehen in der [Roadmap](ROADMAP.md). Kurzfassung:
 - **Neugründung:** Ab 250 Mio. € Gesamtumsatz kann der Fortschritt zurückgesetzt werden.
   Dabei bleiben Neugründungspunkte und ein dauerhafter Umsatzbonus erhalten.
 
+### M6 – Quests, Erfolge & Präsentation
+
+- **Einstiegshilfe:** Vier kurze Tutorial-Schritte führen von der ersten Ernte über den
+  Erzeuger und Verkauf bis zum ersten Ausbau.
+- **Quests:** Fortschrittsziele können nach Erfüllung Belohnungen holen.
+- **Erfolge:** Langfristige Meilensteine wie 100 Verkäufe oder die Handelskette werden
+  separat freigeschaltet und belohnt.
+- **Präsentation:** Grafik/Sprites lassen sich ausblenden. Soundeffekte und Musik sind
+  getrennt abschaltbar; Musik wird lokal mit Web Audio erzeugt und benötigt keine Dateien.
+
 Weitere mögliche Erweiterungen stehen in der [Roadmap](ROADMAP.md) unter
 „Erweiterungsmöglichkeiten nach M5“.
 

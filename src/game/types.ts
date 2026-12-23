@@ -62,6 +62,36 @@ export type ResearchId = 'logistik' | 'marketing' | 'vertragswesen' | 'unternehm
 
 export type MarketEventId = 'jahrmarkt' | 'stadtfest';
 
+export type QuestId =
+  | 'erste-ernte'
+  | 'erster-erzeuger'
+  | 'erste-verkaeufe'
+  | 'dorfladen'
+  | 'qualitaet'
+  | 'team'
+  | 'konzern';
+
+export type AchievementId =
+  | 'erste-ernte'
+  | 'erste-verkaeufe'
+  | 'hundert-verkaeufe'
+  | 'dorfladen'
+  | 'stadtladen'
+  | 'handelskette'
+  | 'qualitaet';
+
+export type M6SettingId = 'graphicsEnabled' | 'soundEnabled' | 'musicEnabled';
+
+export type ProgressTarget =
+  | 'clicks'
+  | 'totalSold'
+  | 'totalEarned'
+  | 'producerLevels'
+  | 'upgradeLevels'
+  | 'qualityLevels'
+  | 'staffLevels'
+  | 'branchLevels';
+
 export interface GoodDefinition {
   id: GoodId;
   name: string;
@@ -306,6 +336,35 @@ export interface MarketEventDefinition {
   demandMultiplier: number;
 }
 
+export interface QuestDefinition {
+  id: QuestId;
+  name: string;
+  description: string;
+  icon: string;
+  target: ProgressTarget;
+  targetValue: number;
+  reward: number;
+}
+
+export interface AchievementDefinition {
+  id: AchievementId;
+  name: string;
+  description: string;
+  icon: string;
+  target: ProgressTarget;
+  targetValue: number;
+  reward: number;
+}
+
+export interface TutorialStepDefinition {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  target: ProgressTarget;
+  targetValue: number;
+}
+
 export interface StageDefinition {
   level: number;
   name: string;
@@ -375,5 +434,16 @@ export interface GameState {
   research: Record<ResearchId, number>;
   /** Dauerhafter Neugründungsfortschritt. */
   prestige: { runs: number; points: number };
+  /** Quests, Erfolge, Tutorial und Präsentationseinstellungen. */
+  m6: {
+    tutorialDismissed: boolean;
+    claimedQuests: Record<QuestId, boolean>;
+    claimedAchievements: Record<AchievementId, boolean>;
+    settings: {
+      graphicsEnabled: boolean;
+      soundEnabled: boolean;
+      musicEnabled: boolean;
+    };
+  };
   stats: GameStats;
 }

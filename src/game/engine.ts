@@ -1,4 +1,5 @@
 import {
+  ACHIEVEMENT_BY_ID,
   BASE_CLICK_YIELD,
   BASE_STORAGE_CAPACITY,
   BRANCHES,
@@ -28,6 +29,7 @@ import {
   PRODUCER_BY_ID,
   PROCESSORS,
   PROCESSOR_BY_ID,
+  QUEST_BY_ID,
   QUALITY_COST_GROWTH,
   QUALITY_COST_PER_BASE_PRICE,
   QUALITY_MIN_COST,
@@ -47,6 +49,7 @@ import {
   STAFF,
   STAFF_BY_ID,
   STAGES,
+  TUTORIAL_STEPS,
   STORAGE_CAPACITY_PER_STAGE,
   SUPPLIERS,
   SUPPLIER_BY_ID,
@@ -54,6 +57,7 @@ import {
   UPGRADE_BY_ID,
 } from './content';
 import type {
+  AchievementId,
   BranchDefinition,
   BranchId,
   ContractDefinition,
@@ -64,12 +68,15 @@ import type {
   GoodDiscount,
   GoodDefinition,
   GoodId,
+  M6SettingId,
   MarketEventDefinition,
   ManagementEventDefinition,
   PhaseId,
   ProducerId,
   ProcessorDefinition,
   ProcessorId,
+  ProgressTarget,
+  QuestId,
   OrderDefinition,
   OrderId,
   QualityTierDefinition,
@@ -219,6 +226,30 @@ function zeroResearchRecord(): Record<ResearchId, number> {
   return { logistik: 0, marketing: 0, vertragswesen: 0, unternehmenswissen: 0 };
 }
 
+function zeroQuestRecord(): Record<QuestId, boolean> {
+  return {
+    'erste-ernte': false,
+    'erster-erzeuger': false,
+    'erste-verkaeufe': false,
+    dorfladen: false,
+    qualitaet: false,
+    team: false,
+    konzern: false,
+  };
+}
+
+function zeroAchievementRecord(): Record<AchievementId, boolean> {
+  return {
+    'erste-ernte': false,
+    'erste-verkaeufe': false,
+    'hundert-verkaeufe': false,
+    dorfladen: false,
+    stadtladen: false,
+    handelskette: false,
+    qualitaet: false,
+  };
+}
+
 function zeroManagementRecord(): Record<ShopManagementId, number> {
   return { service: 0, atmosphere: 0, area: 0, shelves: 0, cashRegister: 0 };
 }
@@ -257,6 +288,16 @@ export function createInitialState(): GameState {
     contracts: zeroContractRecord(),
     research: zeroResearchRecord(),
     prestige: { runs: 0, points: 0 },
+    m6: {
+      tutorialDismissed: false,
+      claimedQuests: zeroQuestRecord(),
+      claimedAchievements: zeroAchievementRecord(),
+      settings: {
+        graphicsEnabled: true,
+        soundEnabled: true,
+        musicEnabled: false,
+      },
+    },
     management: zeroManagementRecord(),
     campaignUntil: 0,
     activeOrder: null,
@@ -385,6 +426,140 @@ export function isShopManagementUnlocked(
 
 export function isOrderUnlocked(state: GameState, orderId: OrderId): boolean {
   return getStage(state).level >= ORDER_BY_ID[orderId].unlockLevel;
+}
+
+function progressValue(state: GameState, target: ProgressTarget): number {
+  switch (target) {
+    case 'clicks':
+      return state.stats.clicks;
+    case 'totalSold':
+      return state.stats.totalSold;
+    case 'totalEarned':
+      return state.totalEarned;
+    case 'producerLevels':
+      return Object.values(state.producers).reduce((total, level) => total + level, 0);
+    case 'upgradeLevels':
+      return Object.values(state.upgrades).reduce((total, level) => total + level, 0);
+    case 'qualityLevels':
+      return Object.values(state.quality).reduce((total, level) => total + level, 0);
+    case 'staffLevels':
+      return Object.values(state.staff).reduce((total, level) => total + level, 0);
+    case 'branchLevels':
+      return Object.values(state.branches).reduce((total, level) => total + level, 0);
+  }
+}
+
+export function questProgress(state: GameState, questId: QuestId): number {
+  const quest = QUEST_BY_ID[questId];
+  return Math.min(1, progressValue(state, quest.target) / quest.targetValue);
+}
+
+export function achievementProgress(state: GameState, achievementId: AchievementId): number {
+  const achievement = ACHIEVEMENT_BY_ID[achievementId];
+  return Math.min(1, progressValue(state, achievement.target) / achievement.targetValue);
+}
+
+export function isQuestComplete(state: GameState, questId: QuestId): boolean {
+  return questProgress(state, questId) >= 1;
+}
+
+export function isAchievementComplete(
+  state: GameState,
+  achievementId: AchievementId,
+): boolean {
+  return achievementProgress(state, achievementId) >= 1;
+}
+
+export function claimQuest(previous: GameState, questId: QuestId): GameState {
+  if (
+    previous.m6.claimedQuests[questId] ||
+    !isQuestComplete(previous, questId)
+  ) {
+    return previous;
+  }
+  const reward = QUEST_BY_ID[questId].reward;
+  return {
+    ...previous,
+    money: previous.money + reward,
+    totalEarned: previous.totalEarned + reward,
+    m6: {
+      ...previous.m6,
+      claimedQuests: {
+        ...previous.m6.claimedQuests,
+        [questId]: true,
+      },
+    },
+  };
+}
+
+export function claimAchievement(
+  previous: GameState,
+  achievementId: AchievementId,
+): GameState {
+  if (
+    previous.m6.claimedAchievements[achievementId] ||
+    !isAchievementComplete(previous, achievementId)
+  ) {
+    return previous;
+  }
+  const reward = ACHIEVEMENT_BY_ID[achievementId].reward;
+  return {
+    ...previous,
+    money: previous.money + reward,
+    totalEarned: previous.totalEarned + reward,
+    m6: {
+      ...previous.m6,
+      claimedAchievements: {
+        ...previous.m6.claimedAchievements,
+        [achievementId]: true,
+      },
+    },
+  };
+}
+
+export function tutorialStep(state: GameState): (typeof TUTORIAL_STEPS)[number] | null {
+  if (state.m6.tutorialDismissed) return null;
+  return (
+    TUTORIAL_STEPS.find(
+      (step) => progressValue(state, step.target) < step.targetValue,
+    ) ?? null
+  );
+}
+
+export function tutorialProgress(state: GameState): number {
+  if (state.m6.tutorialDismissed) return 1;
+  const current = tutorialStep(state);
+  if (!current) return 1;
+  const index = TUTORIAL_STEPS.findIndex((step) => step.id === current.id);
+  return (index + progressValue(state, current.target) / current.targetValue) /
+    TUTORIAL_STEPS.length;
+}
+
+export function dismissTutorial(previous: GameState): GameState {
+  return {
+    ...previous,
+    m6: {
+      ...previous.m6,
+      tutorialDismissed: true,
+    },
+  };
+}
+
+export function setM6Setting(
+  previous: GameState,
+  setting: M6SettingId,
+  enabled: boolean,
+): GameState {
+  return {
+    ...previous,
+    m6: {
+      ...previous.m6,
+      settings: {
+        ...previous.m6.settings,
+        [setting]: enabled,
+      },
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------

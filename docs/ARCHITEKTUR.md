@@ -80,6 +80,16 @@ interface GameState {
   contracts: Record<ContractId, number>;        // erfüllte Lieferungen je Vertrag
   research: Record<ResearchId, number>;         // Stufe je Forschung
   prestige: { runs: number; points: number };   // Neugründungsfortschritt
+  m6: {
+    tutorialDismissed: boolean;
+    claimedQuests: Record<QuestId, boolean>;
+    claimedAchievements: Record<AchievementId, boolean>;
+    settings: {
+      graphicsEnabled: boolean;
+      soundEnabled: boolean;
+      musicEnabled: boolean;
+    };
+  };
   stats: { playTime: number; clicks: number; totalSold: number };
 }
 ```
@@ -216,6 +226,18 @@ Ausgangsmenge der Veredelung. Die Gleichungen und die Tick-/Offline-Konsistenz s
 - `MARKET_EVENTS` läuft in einem 600-Sekunden-Zyklus. Ereignisse wirken erst ab der
   Handelskette und erhöhen die zentrale sowie die Filialnachfrage.
 
+### M6 – Quests, Erfolge & Präsentation
+
+- `QUESTS`, `ACHIEVEMENTS` und `TUTORIAL_STEPS` stehen datengetrieben in `content.ts`.
+- `questProgress`, `achievementProgress` und `tutorialStep` berechnen Fortschritt aus
+  `GameState` und geben Werte zwischen 0 und 1 zurück.
+- `claimQuest` und `claimAchievement` prüfen Erfüllung, schreiben nur einmal eine
+  Belohnung gut und verändern den Zustand unveränderlich.
+- `M6Panel` zeigt Tutorial, Quests, Erfolge und Präsentationseinstellungen.
+- `presentationAudio` erzeugt Soundeffekte und eine kleine Ambient-Melodie über Web Audio.
+  Sound und Musik sind getrennt abschaltbar. Grafik/Sprites werden über
+  `app--graphics-off` deaktiviert.
+
 ### Abgeleitete Formeln
 
 ```text
@@ -320,7 +342,7 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ```json
 {
-  "schemaVersion": 11,
+  "schemaVersion": 12,
   "savedAt": 1797927914370,
   "state": {
     "money": 12.5,
@@ -374,14 +396,15 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ### Schema-Migration
 
-Aktuell ist `SAVE_SCHEMA_VERSION = 11`. `migrateState` ergänzt schrittweise das Personal-Feld
+Aktuell ist `SAVE_SCHEMA_VERSION = 12`. `migrateState` ergänzt schrittweise das Personal-Feld
 (`staff`, v1 → v2), die Verarbeitungsbetriebe (`processors`, v2 → v3) und die
 Qualitätsstufen (`quality`, v3 → v4), Apfelessig/Essigerei (v4 → v5) und die Lagerhalle
 (v5 → v6), die Konzernfelder (v6 → v7), Ladenmanagement/Aufträge (v7 → v8),
-Zulieferer (v8 → v9), Warenrabatte (v9 → v10) und Produktionspausen (v10 → v11)
+Zulieferer (v8 → v9), Warenrabatte (v9 → v10), Produktionspausen (v10 → v11)
+und M6-Quests/Erfolge/Einstellungen (v11 → v12)
 mit Startwerten; danach füllt `sanitizeState` alle
 fehlenden Einzelwerte (Waren, Erzeuger, Betriebe, Qualitätsstufen, Ausbauten, Mitarbeiter,
-Filialen, Routen, Verträge, Forschung und Neugründung)
+Filialen, Routen, Verträge, Forschung, Neugründung, Quests, Erfolge und Einstellungen)
 auf. Für künftige Versionen:
 
 1. `SAVE_SCHEMA_VERSION` in `save.ts` erhöhen.

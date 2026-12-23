@@ -8,6 +8,7 @@ import { CustomerPanel } from './ui/components/CustomerPanel';
 import { ConsolidationPanel } from './ui/components/ConsolidationPanel';
 import { JourneyPanel } from './ui/components/JourneyPanel';
 import { ManagementPanel } from './ui/components/ManagementPanel';
+import { M6Panel } from './ui/components/M6Panel';
 import { OfflineModal } from './ui/components/OfflineModal';
 import { ProducersPanel } from './ui/components/ProducersPanel';
 import { ProcessorsPanel } from './ui/components/ProcessorsPanel';
@@ -43,7 +44,7 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={`app ${state.m6.settings.graphicsEnabled ? '' : 'app--graphics-off'}`}>
       <TopBar
         state={state}
         incomePerSecond={incomePerSecond}
@@ -97,6 +98,13 @@ export default function App() {
             onDeliverContract={game.deliverContract}
             onBuyResearch={game.buyResearch}
             onPrestige={handlePrestige}
+          />
+          <M6Panel
+            state={state}
+            onClaimQuest={game.claimQuest}
+            onClaimAchievement={game.claimAchievement}
+            onDismissTutorial={game.dismissTutorial}
+            onSetSetting={game.setM6Setting}
           />
         </div>
 

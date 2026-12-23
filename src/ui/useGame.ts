@@ -13,12 +13,16 @@ import {
   buyStaff,
   buySupplier,
   buyUpgrade,
+  claimAchievement,
+  claimQuest,
   completeOrder,
   createInitialState,
+  dismissTutorial,
   getStage,
   harvest,
   deliverContract,
   prestigeReset,
+  setM6Setting,
   startCampaign,
   startDiscount,
   toggleProducerPause,
@@ -26,15 +30,19 @@ import {
   toggleSupplierPause,
   type OfflineResult,
 } from '../game/engine';
+import { presentationAudio } from './audio';
 import { clearGame, loadGame, parseSave, saveGame, serializeSave } from '../game/save';
 import type {
   GameState,
+  AchievementId,
   BranchId,
   ContractId,
   GoodId,
+  M6SettingId,
   OrderId,
   ProducerId,
   ProcessorId,
+  QuestId,
   ResearchId,
   RouteId,
   StaffId,
@@ -81,6 +89,10 @@ type UiAction =
   | { type: 'buyResearch'; researchId: ResearchId }
   | { type: 'prestige' }
   | { type: 'dismissStageUp' }
+  | { type: 'claimQuest'; questId: QuestId }
+  | { type: 'claimAchievement'; achievementId: AchievementId }
+  | { type: 'dismissTutorial' }
+  | { type: 'setM6Setting'; setting: M6SettingId; enabled: boolean }
   | { type: 'load'; game: GameState }
   | { type: 'reset'; game: GameState };
 
@@ -137,6 +149,17 @@ function uiReducer(ui: UiState, action: UiAction): UiState {
       return { ...ui, game: prestigeReset(ui.game) };
     case 'dismissStageUp':
       return ui.stageUp ? { ...ui, stageUp: null } : ui;
+    case 'claimQuest':
+      return { ...ui, game: claimQuest(ui.game, action.questId) };
+    case 'claimAchievement':
+      return { ...ui, game: claimAchievement(ui.game, action.achievementId) };
+    case 'dismissTutorial':
+      return { ...ui, game: dismissTutorial(ui.game) };
+    case 'setM6Setting':
+      return {
+        ...ui,
+        game: setM6Setting(ui.game, action.setting, action.enabled),
+      };
     case 'load':
       return { game: action.game, stageUp: null };
     case 'reset':
@@ -172,6 +195,15 @@ export function useGame() {
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+
+  useEffect(() => {
+    presentationAudio.setSoundEnabled(state.m6.settings.soundEnabled);
+    presentationAudio.setMusicEnabled(state.m6.settings.musicEnabled);
+  }, [state.m6.settings.soundEnabled, state.m6.settings.musicEnabled]);
+
+  useEffect(() => {
+    if (ui.stageUp) presentationAudio.play('stage');
+  }, [ui.stageUp]);
 
   // Laufende Spielzeit: alle 100 ms wird die vergangene Echtzeit simuliert.
   useEffect(() => {
@@ -217,18 +249,22 @@ export function useGame() {
 
   const harvestNow = useCallback(() => {
     dispatch({ type: 'harvest' });
+    presentationAudio.play('harvest');
   }, []);
 
   const purchaseProducer = useCallback((producerId: ProducerId) => {
     dispatch({ type: 'buyProducer', producerId });
+    presentationAudio.play('buy');
   }, []);
 
   const purchaseProcessor = useCallback((processorId: ProcessorId) => {
     dispatch({ type: 'buyProcessor', processorId });
+    presentationAudio.play('buy');
   }, []);
 
   const purchaseQuality = useCallback((goodId: GoodId) => {
     dispatch({ type: 'buyQuality', goodId });
+    presentationAudio.play('buy');
   }, []);
 
   const startGoodDiscount = useCallback(
@@ -240,14 +276,17 @@ export function useGame() {
 
   const purchaseUpgrade = useCallback((upgradeId: UpgradeId) => {
     dispatch({ type: 'buyUpgrade', upgradeId });
+    presentationAudio.play('buy');
   }, []);
 
   const purchaseStaff = useCallback((staffId: StaffId) => {
     dispatch({ type: 'buyStaff', staffId });
+    presentationAudio.play('buy');
   }, []);
 
   const purchaseSupplier = useCallback((supplierId: SupplierId) => {
     dispatch({ type: 'buySupplier', supplierId });
+    presentationAudio.play('buy');
   }, []);
 
   const toggleProducer = useCallback((producerId: ProducerId) => {
@@ -264,6 +303,7 @@ export function useGame() {
 
   const purchaseShopManagement = useCallback((managementId: ShopManagementId) => {
     dispatch({ type: 'buyShopManagement', managementId });
+    presentationAudio.play('buy');
   }, []);
 
   const startMarketingCampaign = useCallback(() => {
@@ -280,10 +320,12 @@ export function useGame() {
 
   const purchaseBranch = useCallback((branchId: BranchId) => {
     dispatch({ type: 'buyBranch', branchId });
+    presentationAudio.play('buy');
   }, []);
 
   const purchaseRoute = useCallback((routeId: RouteId) => {
     dispatch({ type: 'buyRoute', routeId });
+    presentationAudio.play('buy');
   }, []);
 
   const deliverContractNow = useCallback((contractId: ContractId) => {
@@ -292,10 +334,32 @@ export function useGame() {
 
   const purchaseResearch = useCallback((researchId: ResearchId) => {
     dispatch({ type: 'buyResearch', researchId });
+    presentationAudio.play('buy');
   }, []);
 
   const prestigeNow = useCallback(() => {
     dispatch({ type: 'prestige' });
+    presentationAudio.play('stage');
+  }, []);
+
+  const claimQuestNow = useCallback((questId: QuestId) => {
+    dispatch({ type: 'claimQuest', questId });
+    presentationAudio.play('reward');
+  }, []);
+
+  const claimAchievementNow = useCallback((achievementId: AchievementId) => {
+    dispatch({ type: 'claimAchievement', achievementId });
+    presentationAudio.play('reward');
+  }, []);
+
+  const dismissTutorialNow = useCallback(() => {
+    dispatch({ type: 'dismissTutorial' });
+  }, []);
+
+  const updateM6Setting = useCallback((setting: M6SettingId, enabled: boolean) => {
+    dispatch({ type: 'setM6Setting', setting, enabled });
+    if (setting === 'soundEnabled') presentationAudio.setSoundEnabled(enabled);
+    if (setting === 'musicEnabled') presentationAudio.setMusicEnabled(enabled);
   }, []);
 
   const dismissOfflineReport = useCallback(() => {
@@ -367,6 +431,10 @@ export function useGame() {
     deliverContract: deliverContractNow,
     buyResearch: purchaseResearch,
     prestige: prestigeNow,
+    claimQuest: claimQuestNow,
+    claimAchievement: claimAchievementNow,
+    dismissTutorial: dismissTutorialNow,
+    setM6Setting: updateM6Setting,
     resetGame,
     exportGame,
     importGame,

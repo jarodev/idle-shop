@@ -1,4 +1,5 @@
 import {
+  ACHIEVEMENTS,
   BRANCHES,
   CONTRACTS,
   GOODS,
@@ -7,6 +8,7 @@ import {
   PROCESSORS,
   PRODUCERS,
   QUALITY_TIERS,
+  QUESTS,
   RESEARCH,
   ROUTES,
   SHOP_MANAGEMENT,
@@ -18,7 +20,7 @@ import { createInitialState, simulateOffline, type OfflineResult, type Simulatio
 import type { GameState, OrderId } from './types';
 
 export const SAVE_KEY = 'idle-shop.save';
-export const SAVE_SCHEMA_VERSION = 11;
+export const SAVE_SCHEMA_VERSION = 12;
 
 export interface SaveFile {
   schemaVersion: number;
@@ -95,6 +97,14 @@ export function sanitizeState(input: unknown): GameState | null {
     : {};
   const activeOrderInput = isRecord(input.activeOrder) ? input.activeOrder : null;
   const statsInput = isRecord(input.stats) ? input.stats : {};
+  const m6Input = isRecord(input.m6) ? input.m6 : {};
+  const claimedQuestsInput = isRecord(m6Input.claimedQuests)
+    ? m6Input.claimedQuests
+    : {};
+  const claimedAchievementsInput = isRecord(m6Input.claimedAchievements)
+    ? m6Input.claimedAchievements
+    : {};
+  const settingsInput = isRecord(m6Input.settings) ? m6Input.settings : {};
 
   const stock = { ...initial.stock };
   const maxQualityLevel = QUALITY_TIERS.length - 1;
@@ -244,6 +254,20 @@ export function sanitizeState(input: unknown): GameState | null {
         }
       : null;
 
+  const claimedQuests = { ...initial.m6.claimedQuests };
+  for (const quest of QUESTS) {
+    const value = claimedQuestsInput[quest.id];
+    claimedQuests[quest.id] =
+      typeof value === 'boolean' ? value : initial.m6.claimedQuests[quest.id];
+  }
+
+  const claimedAchievements = { ...initial.m6.claimedAchievements };
+  for (const achievement of ACHIEVEMENTS) {
+    const value = claimedAchievementsInput[achievement.id];
+    claimedAchievements[achievement.id] =
+      typeof value === 'boolean' ? value : initial.m6.claimedAchievements[achievement.id];
+  }
+
   return {
     money: readNonNegativeNumber(input.money, initial.money),
     totalEarned: readNonNegativeNumber(input.totalEarned, initial.totalEarned),
@@ -266,6 +290,28 @@ export function sanitizeState(input: unknown): GameState | null {
     prestige: {
       runs: readLevel(prestigeInput.runs, initial.prestige.runs),
       points: readLevel(prestigeInput.points, initial.prestige.points),
+    },
+    m6: {
+      tutorialDismissed:
+        typeof m6Input.tutorialDismissed === 'boolean'
+          ? m6Input.tutorialDismissed
+          : initial.m6.tutorialDismissed,
+      claimedQuests,
+      claimedAchievements,
+      settings: {
+        graphicsEnabled:
+          typeof settingsInput.graphicsEnabled === 'boolean'
+            ? settingsInput.graphicsEnabled
+            : initial.m6.settings.graphicsEnabled,
+        soundEnabled:
+          typeof settingsInput.soundEnabled === 'boolean'
+            ? settingsInput.soundEnabled
+            : initial.m6.settings.soundEnabled,
+        musicEnabled:
+          typeof settingsInput.musicEnabled === 'boolean'
+            ? settingsInput.musicEnabled
+            : initial.m6.settings.musicEnabled,
+      },
     },
     management,
     campaignUntil: readNonNegativeNumber(input.campaignUntil, initial.campaignUntil),
@@ -446,6 +492,13 @@ function migrateState(state: unknown, fromVersion: number): unknown {
         suppenkuche: false,
       },
       pausedSuppliers: { grossmarkt: false },
+    };
+  }
+
+  if (fromVersion < 12) {
+    migrated = {
+      ...migrated,
+      m6: createInitialState().m6,
     };
   }
 

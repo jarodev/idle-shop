@@ -142,10 +142,10 @@ Die folgenden Bausteine sind bewusst als Erweiterungen definiert und noch nicht 
 - **Barrierefreiheit & Präsentation:** Vollständige Tastatursteuerung,
   Screenreader-Texte, reduzierte Bewegung, alternative Farben und optionaler Sound.
 
-## M6 – Politur & Langzeitmotivation 💡
+## M6 – Politur & Langzeitmotivation 🔜
 
-- [ ] Erfolge und Quests/Einstiegshilfe (Tutorial-Schritte)
-- [ ] Grafik/Sprites und Sound/Musik (optional, abschaltbar)
+- [x] Erfolge und Quests/Einstiegshilfe (Tutorial-Schritte)
+- [x] Grafik/Sprites und Sound/Musik (optional, abschaltbar)
 - [ ] Barrierefreiheit: Tastaturbedienung, reduzierte Bewegung, Kontraste
 - [ ] Mobile-Feinschliff und Performance bei großen Zahlen
 - [ ] Cloud-Speicher oder PWA-Installation

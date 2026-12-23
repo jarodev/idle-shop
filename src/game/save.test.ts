@@ -432,6 +432,28 @@ describe('Validierung des Spielzustands', () => {
     expect(parsed?.state.pausedSuppliers.grossmarkt).toBe(false);
   });
 
+  it('migriert Spielstände der Version 11 auf M6-Quests und Einstellungen', () => {
+    const initial = createInitialState();
+    const legacyState: Partial<typeof initial> = { ...initial };
+    delete legacyState.m6;
+
+    const saved = JSON.stringify({
+      schemaVersion: 11,
+      savedAt: T0,
+      state: legacyState,
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed?.state.m6.tutorialDismissed).toBe(false);
+    expect(parsed?.state.m6.claimedQuests['erste-ernte']).toBe(false);
+    expect(parsed?.state.m6.claimedAchievements['erste-ernte']).toBe(false);
+    expect(parsed?.state.m6.settings).toEqual({
+      graphicsEnabled: true,
+      soundEnabled: true,
+      musicEnabled: false,
+    });
+  });
+
   it('bereinigt ungültige Werte', () => {
     const state = sanitizeState({
       money: -10,

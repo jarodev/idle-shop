@@ -1,4 +1,6 @@
 import type {
+  AchievementDefinition,
+  AchievementId,
   BranchDefinition,
   BranchId,
   ContractDefinition,
@@ -16,6 +18,8 @@ import type {
   ProcessorId,
   OrderDefinition,
   OrderId,
+  QuestDefinition,
+  QuestId,
   ResearchDefinition,
   ResearchId,
   RouteDefinition,
@@ -29,6 +33,7 @@ import type {
   StaffDefinition,
   StaffId,
   StageDefinition,
+  TutorialStepDefinition,
   UpgradeDefinition,
   UpgradeId,
 } from './types';
@@ -859,6 +864,173 @@ export const MARKET_EVENTS: readonly MarketEventDefinition[] = [
   },
 ];
 
+export const TUTORIAL_STEPS: readonly TutorialStepDefinition[] = [
+  {
+    id: 'ernten',
+    title: 'Erste Ernte',
+    description: 'Klicke auf „Äpfel ernten“, um deinen ersten Vorrat anzulegen.',
+    icon: '🍎',
+    target: 'clicks',
+    targetValue: 1,
+  },
+  {
+    id: 'erzeuger',
+    title: 'Erzeuger kaufen',
+    description: 'Kaufe einen Apfelbaum, damit Äpfel automatisch produziert werden.',
+    icon: '🌳',
+    target: 'producerLevels',
+    targetValue: 1,
+  },
+  {
+    id: 'verkaufen',
+    title: 'Ersten Verkauf erzielen',
+    description: 'Lass die Nachfrage deinen Vorrat verkaufen.',
+    icon: '🛒',
+    target: 'totalSold',
+    targetValue: 1,
+  },
+  {
+    id: 'ausbauen',
+    title: 'Laden ausbauen',
+    description: 'Kaufe einen Ausbau, um deinen Laden stärker zu machen.',
+    icon: '🛠️',
+    target: 'upgradeLevels',
+    targetValue: 1,
+  },
+];
+
+export const QUESTS: readonly QuestDefinition[] = [
+  {
+    id: 'erste-ernte',
+    name: 'Erste Ernte',
+    description: 'Ernte einmal aktiv.',
+    icon: '🍎',
+    target: 'clicks',
+    targetValue: 1,
+    reward: 50,
+  },
+  {
+    id: 'erster-erzeuger',
+    name: 'Automatisch produzieren',
+    description: 'Kaufe deine erste Erzeugerstufe.',
+    icon: '🌱',
+    target: 'producerLevels',
+    targetValue: 1,
+    reward: 100,
+  },
+  {
+    id: 'erste-verkaeufe',
+    name: 'Laden in Bewegung',
+    description: 'Verkaufe 10 Waren.',
+    icon: '🛒',
+    target: 'totalSold',
+    targetValue: 10,
+    reward: 250,
+  },
+  {
+    id: 'dorfladen',
+    name: 'Dorfladen erreichen',
+    description: 'Erreiche 25.000 € Gesamtumsatz.',
+    icon: '🏪',
+    target: 'totalEarned',
+    targetValue: 25_000,
+    reward: 1_000,
+  },
+  {
+    id: 'qualitaet',
+    name: 'Qualität steigern',
+    description: 'Kaufe eine Qualitätsstufe.',
+    icon: '✨',
+    target: 'qualityLevels',
+    targetValue: 1,
+    reward: 750,
+  },
+  {
+    id: 'team',
+    name: 'Team aufbauen',
+    description: 'Stelle einen Mitarbeiter ein.',
+    icon: '👥',
+    target: 'staffLevels',
+    targetValue: 1,
+    reward: 1_500,
+  },
+  {
+    id: 'konzern',
+    name: 'Erste Filiale',
+    description: 'Eröffne deine erste Filiale.',
+    icon: '🏢',
+    target: 'branchLevels',
+    targetValue: 1,
+    reward: 5_000,
+  },
+];
+
+export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
+  {
+    id: 'erste-ernte',
+    name: 'Erster Griff',
+    description: 'Ernte zum ersten Mal.',
+    icon: '🍎',
+    target: 'clicks',
+    targetValue: 1,
+    reward: 25,
+  },
+  {
+    id: 'erste-verkaeufe',
+    name: 'Erster Verkauf',
+    description: 'Verkaufe eine Ware.',
+    icon: '🛍️',
+    target: 'totalSold',
+    targetValue: 1,
+    reward: 50,
+  },
+  {
+    id: 'hundert-verkaeufe',
+    name: 'Hundert Verkäufe',
+    description: 'Verkaufe 100 Waren.',
+    icon: '💯',
+    target: 'totalSold',
+    targetValue: 100,
+    reward: 500,
+  },
+  {
+    id: 'dorfladen',
+    name: 'Dorfladen',
+    description: 'Erreiche die Ausbaustufe Dorfladen.',
+    icon: '🏪',
+    target: 'totalEarned',
+    targetValue: 25_000,
+    reward: 1_000,
+  },
+  {
+    id: 'stadtladen',
+    name: 'Stadtladen',
+    description: 'Erreiche die Ausbaustufe Stadtladen.',
+    icon: '🏬',
+    target: 'totalEarned',
+    targetValue: 500_000,
+    reward: 5_000,
+  },
+  {
+    id: 'handelskette',
+    name: 'Handelskette',
+    description: 'Erreiche die Ausbaustufe Handelskette.',
+    icon: '🏢',
+    target: 'totalEarned',
+    targetValue: 10_000_000,
+    reward: 25_000,
+  },
+  {
+    id: 'qualitaet',
+    name: 'Qualitätsbewusstsein',
+    description: 'Erreiche eine Qualitätsstufe 2.',
+    icon: '👑',
+    target: 'qualityLevels',
+    targetValue: 2,
+    reward: 2_000,
+  },
+];
+
 export const STAGES: readonly StageDefinition[] = [
   {
     level: 0,
@@ -966,6 +1138,14 @@ export const SHOP_PHASE_BY_ID: Record<PhaseId, ShopPhaseDefinition> = Object.fro
 export const CUSTOMER_TYPE_BY_ID: Record<CustomerTypeId, CustomerTypeDefinition> = Object.fromEntries(
   CUSTOMER_TYPES.map((customer) => [customer.id, customer]),
 ) as Record<CustomerTypeId, CustomerTypeDefinition>;
+
+export const QUEST_BY_ID: Record<QuestId, QuestDefinition> = Object.fromEntries(
+  QUESTS.map((quest) => [quest.id, quest]),
+) as Record<QuestId, QuestDefinition>;
+
+export const ACHIEVEMENT_BY_ID: Record<AchievementId, AchievementDefinition> = Object.fromEntries(
+  ACHIEVEMENTS.map((achievement) => [achievement.id, achievement]),
+) as Record<AchievementId, AchievementDefinition>;
 
 /** Ware, die beim aktiven Ernten in den Laden wandert. */
 export const CLICK_GOOD_ID: GoodId = 'apfel';

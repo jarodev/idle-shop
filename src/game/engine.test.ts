@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OFFLINE_CAP_SECONDS } from './content';
 import {
+  achievementProgress,
   activeCustomerPeaks,
   acceptOrder,
   advance,
@@ -34,6 +35,8 @@ import {
   canBuyStaff,
   canBuyUpgrade,
   canPrestige,
+  claimAchievement,
+  claimQuest,
   clickYield,
   costMultiplier,
   createInitialState,
@@ -46,6 +49,7 @@ import {
   discountDemandMultiplier,
   discountPriceMultiplier,
   discountSecondsLeft,
+  dismissTutorial,
   completeOrder,
   deliverContract,
   getNextStage,
@@ -60,12 +64,14 @@ import {
   goodsUnlockedAt,
   harvest,
   incomeRate,
+  isAchievementComplete,
   isCustomerTypeUnlocked,
   isGoodUnlocked,
   isProcessorUnlocked,
   isProducerUnlocked,
   isQualityUnlocked,
   isDiscountActive,
+  isQuestComplete,
   isStaffUnlocked,
   managementDemandMultiplier,
   marketEventDemandMultiplier,
@@ -74,6 +80,7 @@ import {
   qualityCost,
   qualityLevel,
   qualityTier,
+  questProgress,
   prestigeMultiplier,
   prestigePointsAvailable,
   prestigeReset,
@@ -93,6 +100,7 @@ import {
   productionMultiplier,
   productionRate,
   researchCost,
+  setM6Setting,
   simulateOffline,
   startDiscount,
   shopManagementCost,
@@ -105,6 +113,8 @@ import {
   supplyRate,
   routeTransferRate,
   totalIncomePerSecond,
+  tutorialProgress,
+  tutorialStep,
   upgradeCost,
   wageShare,
 } from './engine';
@@ -122,6 +132,7 @@ type StatePatch = Partial<
     | 'discounts'
     | 'upgrades'
     | 'staff'
+    | 'branches'
     | 'suppliers'
     | 'pausedSuppliers'
     | 'management'
@@ -138,6 +149,7 @@ type StatePatch = Partial<
   discounts?: Partial<GameState['discounts']>;
   upgrades?: Partial<GameState['upgrades']>;
   staff?: Partial<GameState['staff']>;
+  branches?: Partial<GameState['branches']>;
   suppliers?: Partial<GameState['suppliers']>;
   pausedSuppliers?: Partial<GameState['pausedSuppliers']>;
   management?: Partial<GameState['management']>;
@@ -159,6 +171,7 @@ function withState(patch: StatePatch): GameState {
     discounts: { ...initial.discounts, ...patch.discounts },
     upgrades: { ...initial.upgrades, ...patch.upgrades },
     staff: { ...initial.staff, ...patch.staff },
+    branches: { ...initial.branches, ...patch.branches },
     suppliers: { ...initial.suppliers, ...patch.suppliers },
     pausedSuppliers: { ...initial.pausedSuppliers, ...patch.pausedSuppliers },
     management: { ...initial.management, ...patch.management },
@@ -572,6 +585,68 @@ describe('M3 – Ladenmanagement', () => {
     expect(completed.stock.apfel).toBe(0);
     expect(completed.money).toBe(750);
     expect(completed.ordersCompleted.dorffest).toBe(1);
+  });
+});
+
+describe('M6 – Quests, Erfolge und Tutorial', () => {
+  it('startet mit offenen Quests, Erfolgen und aktivierter Präsentation', () => {
+    const state = createInitialState();
+    expect(state.m6.tutorialDismissed).toBe(false);
+    expect(state.m6.claimedQuests['erste-ernte']).toBe(false);
+    expect(state.m6.claimedAchievements['erste-ernte']).toBe(false);
+    expect(state.m6.settings).toEqual({
+      graphicsEnabled: true,
+      soundEnabled: true,
+      musicEnabled: false,
+    });
+  });
+
+  it('zeigt den nächsten Tutorial-Schritt und kann ihn überspringen', () => {
+    let state = createInitialState();
+    expect(tutorialStep(state)?.id).toBe('ernten');
+    state = withState({ stats: { clicks: 1 } });
+    expect(tutorialStep(state)?.id).toBe('erzeuger');
+    state = withState({ stats: { clicks: 1 }, producers: { apfelbaum: 1 } });
+    expect(tutorialStep(state)?.id).toBe('verkaufen');
+    state = withState({
+      stats: { clicks: 1, totalSold: 1 },
+      producers: { apfelbaum: 1 },
+    });
+    expect(tutorialStep(state)?.id).toBe('ausbauen');
+    expect(tutorialProgress(state)).toBeGreaterThan(0);
+    expect(dismissTutorial(state).m6.tutorialDismissed).toBe(true);
+  });
+
+  it('berechnet Quest-/Erfolgsfortschritt und Belohnungen', () => {
+    const state = withState({
+      stats: { clicks: 1, totalSold: 10 },
+      producers: { apfelbaum: 1 },
+      quality: { apfel: 1 },
+      staff: { verkaeufer: 1 },
+      branches: { regionalmarkt: 1 },
+    });
+    expect(questProgress(state, 'erste-ernte')).toBe(1);
+    expect(isQuestComplete(state, 'erste-verkaeufe')).toBe(true);
+    expect(achievementProgress(state, 'hundert-verkaeufe')).toBe(0.1);
+    expect(isAchievementComplete(state, 'erste-verkaeufe')).toBe(true);
+
+    const questClaimed = claimQuest(state, 'erste-verkaeufe');
+    expect(questClaimed.money).toBe(250);
+    expect(questClaimed.m6.claimedQuests['erste-verkaeufe']).toBe(true);
+    expect(claimQuest(questClaimed, 'erste-verkaeufe')).toBe(questClaimed);
+
+    const achievementClaimed = claimAchievement(state, 'erste-verkaeufe');
+    expect(achievementClaimed.money).toBe(50);
+    expect(achievementClaimed.m6.claimedAchievements['erste-verkaeufe']).toBe(true);
+  });
+
+  it('schaltet Grafik, Sound und Musik optional aus', () => {
+    const state = createInitialState();
+    const muted = setM6Setting(state, 'soundEnabled', false);
+    expect(muted.m6.settings.soundEnabled).toBe(false);
+    const noGraphics = setM6Setting(muted, 'graphicsEnabled', false);
+    expect(noGraphics.m6.settings.graphicsEnabled).toBe(false);
+    expect(setM6Setting(noGraphics, 'musicEnabled', true).m6.settings.musicEnabled).toBe(true);
   });
 });
 
