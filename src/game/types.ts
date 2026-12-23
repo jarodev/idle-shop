@@ -54,8 +54,6 @@ export type PhaseId = 'vormittag' | 'mittag' | 'feierabend';
 
 export type BranchId = 'regionalmarkt' | 'hafenstadt' | 'hauptstadt';
 
-export type RouteId = 'route-regionalmarkt' | 'route-hafenstadt' | 'route-hauptstadt';
-
 export type ContractId = 'apfelgrosskunde' | 'hofkaesevertrag' | 'edelwarenvertrag';
 
 export type ResearchId = 'logistik' | 'marketing' | 'vertragswesen' | 'unternehmenswissen';
@@ -281,20 +279,6 @@ export interface BranchDefinition {
   marketMultiplier: number;
 }
 
-export interface RouteDefinition {
-  id: RouteId;
-  branchId: BranchId;
-  name: string;
-  description: string;
-  icon: string;
-  goodId: GoodId;
-  baseCost: number;
-  costGrowth: number;
-  /** Übertragene Menge pro Sekunde und Stufe. */
-  baseTransferRate: number;
-  unlockLevel: number;
-}
-
 export interface ContractDefinition {
   id: ContractId;
   name: string;
@@ -310,7 +294,7 @@ export interface ContractDefinition {
 
 export type ResearchEffect =
   | 'branchIncomeMultiplier'
-  | 'routeCapacityMultiplier'
+  | 'storageCapacityMultiplier'
   | 'contractRewardMultiplier'
   | 'prestigeMultiplier';
 
@@ -424,10 +408,6 @@ export interface GameState {
   ordersCompleted: Record<OrderId, number>;
   /** Ausgebaute Filialen je Standort. */
   branches: Record<BranchId, number>;
-  /** Lagerbestand je Filiale. */
-  branchStock: Record<BranchId, Record<GoodId, number>>;
-  /** Ausbaustufen je Handelsroute. */
-  routes: Record<RouteId, number>;
   /** Erfüllte Lieferungen je Vertrag. */
   contracts: Record<ContractId, number>;
   /** Erforschung je Technologie. */

@@ -37,7 +37,7 @@ Fortschritt.
 | --- | --- | --- | --- |
 | **Produktion** (Hof & Veredelung) | Liefert Waren | Erzeuger inkl. Getreidefeld; Kelterei (Apfelsaft), Käserei (Käse), Backstube (Brot) | Weitere Felder, Ställe, Gewächshäuser, Veredelungsketten und Zulieferer |
 | **Laden** (Management) | Macht aus Waren Umsatz | Automatikverkauf, Nachfrage, phasenabhängige Marktpreise, Lagerplätze, Ausbauten, Kundentypen mit Stoßzeiten, Personal mit Umsatzbeteiligung | Service und weitere Managementsysteme |
-| **Konzern** (M5) | Skaliert den Umsatz über Standorte | Filialen, Handelsrouten, Lieferverträge, Forschung, saisonale Events und Neugründung | Kartenstandorte, Routenplanung, Rivalen, Cloud und Community |
+| **Konzern** (M5) | Skaliert den Umsatz über Standorte | Filialen, Lieferverträge, Forschung, saisonale Events und Neugründung | Kartenstandorte, Rivalen, Cloud und Community |
 
 ### Aktives vs. passives Spiel
 
@@ -57,7 +57,7 @@ Die Schwellen sind erste Platzhalter und werden im Balancing angepasst.
 | 1 | 🎪 Wochenmarkt | 1.000 € | Schaltet 🍯 Honig, 🧃 Apfelsaft, den Bienenstock, die 🥤 Kelterei und 🎪 Marktbesucher frei |
 | 2 | 🏪 Dorfladen | 25.000 € | Schaltet 🥛 Milch, 🌾 Getreide, 🧀 Käse, 🍞 Brot, Milchkuh, 🚜 Getreidefeld, 🧈 Käserei, 🥖 Backstube, 🍽️ Genießer und das Team (Verkäufer, Lagerist, Einkäufer) frei |
 | 3 | 🏬 Stadtladen | 500.000 € | Schaltet 🥕 Gemüse, den Gemüsegarten und 🏙️ Stadtkunden frei |
-| 4 | 🏢 Handelskette | 10 Mio. € | Filialen, Logistik, Handelsrouten geplant |
+| 4 | 🏢 Handelskette | 10 Mio. € | Filialen, Lagernetz-Forschung, Lieferverträge geplant |
 | 5 | 🌍 Handelskonzern | 250 Mio. € | Verträge, Forschung, Fernhandel, ggf. Prestige geplant |
 
 Beim Erreichen einer neuen Stufe erscheint eine Aufstiegs-Meldung mit den neu freigeschalteten
@@ -134,7 +134,8 @@ richtet sich nach der Freischaltung seiner Ware.
 | 🏚️ Lagerhalle | 500 € | ×1,8 | +100 Lagerplätze |
 
 Die Lagerkapazität beträgt 50 Plätze zu Beginn, plus 50 je Ausbaustufe und 100 je
-Lagerhallen-Stufe. Die Produktion stoppt nicht vollständig, wenn das Lager voll ist: Überschuss
+Lagerhallen-Stufe. Die Forschung **Lagernetz** erhöht die zentrale Lagerkapazität um 10 % je
+Stufe. Die Produktion stoppt nicht vollständig, wenn das Lager voll ist: Überschuss
 wird verworfen, während Verkauf und vorrangige Veredelung weiterlaufen.
 
 ### Marktpreise
@@ -205,7 +206,8 @@ Kosten(Stufe n)      = Startkosten × Kostenfaktor^n
                        × max(40 %, 1 − 0,05 × Einkäufer)
 Freigeschaltet       = aktuelle Ausbaustufe ≥ unlockLevel
                        (Ware, Erzeuger, Betrieb, Teamrolle, Kundentyp)
-Lagerkapazität       = 50 + 50 × Ausbaustufe + 100 × Stufe Lagerhalle
+Lagerkapazität       = (50 + 50 × Ausbaustufe + 100 × Stufe Lagerhalle
+                        + 25 × Stufe Regale) × (1 + 0,1 × Forschung Lagernetz)
 ```
 
 ### Offline-Prinzip
@@ -244,7 +246,7 @@ Die Reihenfolge und Details stehen in der [Roadmap](ROADMAP.md). Kurzfassung:
 - **Großmarkt:** Liefert Gewürze als Ware, die nicht selbst auf dem Hof erzeugt wird.
 - **Spezialitäten:** Tomatensuppe und Gewürze haben höhere Basispreise und eigene Nachfrage.
 - **Veredelungsketten:** Apfelsaft wird über die Essigerei zu Apfelessig weiterverarbeitet.
-4. **Filialen & Handelskonzern:** Filialen an verschiedenen Standorten, Handelsrouten,
+4. **Filialen & Handelskonzern:** Filialen an verschiedenen Standorten,
    Lieferverträge, Forschung, saisonale Events und Neugründung.
 5. **Langzeitmotivation & Politur:** Erfolge, Quests/Einstiegshilfe, Grafik und Sound,
    Barrierefreiheit, Mobile-Feinschliff, Export/Import.
@@ -268,13 +270,12 @@ Die Reihenfolge und Details stehen in der [Roadmap](ROADMAP.md). Kurzfassung:
 ### M5 – Konzernmechaniken
 
 - **Filialen:** Jeder Standort besitzt eigene Nachfrage und einen Marktpreis-Multiplikator.
-  Das Filiallager wird über Handelsrouten aus dem zentralen Lager versorgt.
-- **Handelsrouten:** Eine Route transportiert eine feste Ware mit einer ausbaubaren
-  Transportmenge pro Sekunde. Forschung kann die Transportkapazität erhöhen.
+  Filialen verkaufen direkt aus dem zentralen Lager und teilen sich den Vorrat mit dem Laden;
+  der Laden wird zuerst bedient.
 - **Lieferverträge:** Wiederholbare Großkundenaufträge verbrauchen Waren aus dem zentralen
   Lager und zahlen eine feste Vergütung. Spätere Lieferungen werden größer und wertvoller.
-- **Forschung:** Vier Technologien verbessern Routen, Filialumsatz, Vertragsvergütung oder
-  den Neugründungsbonus.
+- **Forschung:** Vier Technologien verbessern die zentrale Lagerkapazität (Lagernetz),
+  den Filialumsatz, die Vertragsvergütung oder den Neugründungsbonus.
 - **Saisonale Ereignisse:** Ein 600-Sekunden-Zyklus aktiviert Jahrmarkt oder Stadtfest und
   erhöht die Nachfrage. Ereignisse beginnen erst ab der Handelskette.
 - **Neugründung:** Ab 250 Mio. € Gesamtumsatz kann der Fortschritt zurückgesetzt werden.

@@ -111,7 +111,8 @@ Ziel: Die Produktionsseite wächst mit – vom Rohprodukt zum veredelten Hofprod
 Ziel: Vom einzelnen Laden zum Konzern.
 
 - [x] Filialen an verschiedenen Standorten mit eigenen Märkten und Nachfragen
-- [x] Handelsrouten und Logistik: Waren zwischen Standorten verteilen
+- [x] Filialen verkaufen direkt aus dem zentralen Lager und teilen sich den Vorrat mit dem Laden
+- [x] Lagernetz-Forschung erweitert die zentrale Lagerkapazität
 - [x] Verträge mit Lieferanten und Großkunden
 - [x] Forschung/Technologien mit dauerhaften Verbesserungen
 - [x] Prestige-Mechanik („Neugründung“ mit dauerhaften Boni)
@@ -123,8 +124,6 @@ Die folgenden Bausteine sind bewusst als Erweiterungen definiert und noch nicht 
 
 - **Kartenbasierte Filialen:** Standorte auf einer Regionalkarte, unterschiedliche
   Transportzeiten, lokale Preise und Standortvorteile.
-- **Routenplanung:** Mehrere Waren je Route, Kapazitätsfenster, Wartung und
-  Fahrtkosten statt eines festen Transportstroms.
 - **Vertrags-Varianz:** Qualitätsanforderungen, Laufzeiten, Mindestmengen,
   Strafzahlungen und wiederkehrende Großkundenaufträge.
 - **Forschungsbaum:** Abhängigkeiten zwischen Technologien, alternative

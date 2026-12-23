@@ -10,7 +10,6 @@ import {
   QUALITY_TIERS,
   QUESTS,
   RESEARCH,
-  ROUTES,
   SHOP_MANAGEMENT,
   STAFF,
   SUPPLIERS,
@@ -20,7 +19,7 @@ import { createInitialState, simulateOffline, type OfflineResult, type Simulatio
 import type { GameState, OrderId } from './types';
 
 export const SAVE_KEY = 'idle-shop.save';
-export const SAVE_SCHEMA_VERSION = 12;
+export const SAVE_SCHEMA_VERSION = 13;
 
 export interface SaveFile {
   schemaVersion: number;
@@ -86,8 +85,6 @@ export function sanitizeState(input: unknown): GameState | null {
     ? input.pausedSuppliers
     : {};
   const branchesInput = isRecord(input.branches) ? input.branches : {};
-  const branchStockInput = isRecord(input.branchStock) ? input.branchStock : {};
-  const routesInput = isRecord(input.routes) ? input.routes : {};
   const contractsInput = isRecord(input.contracts) ? input.contracts : {};
   const researchInput = isRecord(input.research) ? input.research : {};
   const prestigeInput = isRecord(input.prestige) ? input.prestige : {};
@@ -193,25 +190,6 @@ export function sanitizeState(input: unknown): GameState | null {
     );
   }
 
-  const branchStock = { ...initial.branchStock };
-  for (const branch of BRANCHES) {
-    const branchStockValue = branchStockInput[branch.id];
-    const stockInput = isRecord(branchStockValue) ? branchStockValue : {};
-    const sanitizedStock = { ...initial.branchStock[branch.id] };
-    for (const good of GOODS) {
-      sanitizedStock[good.id] = readNonNegativeNumber(
-        stockInput[good.id],
-        initial.branchStock[branch.id][good.id],
-      );
-    }
-    branchStock[branch.id] = sanitizedStock;
-  }
-
-  const routes = { ...initial.routes };
-  for (const route of ROUTES) {
-    routes[route.id] = readLevel(routesInput[route.id], initial.routes[route.id]);
-  }
-
   const contracts = { ...initial.contracts };
   for (const contract of CONTRACTS) {
     contracts[contract.id] = readLevel(
@@ -283,8 +261,6 @@ export function sanitizeState(input: unknown): GameState | null {
     suppliers,
     pausedSuppliers,
     branches,
-    branchStock,
-    routes,
     contracts,
     research,
     prestige: {
@@ -389,18 +365,14 @@ function migrateState(state: unknown, fromVersion: number): unknown {
   }
 
   if (fromVersion < 7) {
-    // v7: Filialen, Handelsrouten, Verträge, Forschung und Neugründung kommen dazu.
+    // v7: Filialen, Verträge, Forschung und Neugründung kommen dazu.
     const branchesInput = isRecord(migrated.branches) ? migrated.branches : {};
-    const branchStockInput = isRecord(migrated.branchStock) ? migrated.branchStock : {};
-    const routesInput = isRecord(migrated.routes) ? migrated.routes : {};
     const contractsInput = isRecord(migrated.contracts) ? migrated.contracts : {};
     const researchInput = isRecord(migrated.research) ? migrated.research : {};
     const prestigeInput = isRecord(migrated.prestige) ? migrated.prestige : {};
     migrated = {
       ...migrated,
       branches: { ...branchesInput, regionalmarkt: branchesInput.regionalmarkt ?? 0, hafenstadt: branchesInput.hafenstadt ?? 0, hauptstadt: branchesInput.hauptstadt ?? 0 },
-      branchStock: { ...branchStockInput, regionalmarkt: branchStockInput.regionalmarkt ?? {}, hafenstadt: branchStockInput.hafenstadt ?? {}, hauptstadt: branchStockInput.hauptstadt ?? {} },
-      routes: { ...routesInput, 'route-regionalmarkt': routesInput['route-regionalmarkt'] ?? 0, 'route-hafenstadt': routesInput['route-hafenstadt'] ?? 0, 'route-hauptstadt': routesInput['route-hauptstadt'] ?? 0 },
       contracts: { ...contractsInput, apfelgrosskunde: contractsInput.apfelgrosskunde ?? 0, hofkaesevertrag: contractsInput.hofkaesevertrag ?? 0, edelwarenvertrag: contractsInput.edelwarenvertrag ?? 0 },
       research: { ...researchInput, logistik: researchInput.logistik ?? 0, marketing: researchInput.marketing ?? 0, vertragswesen: researchInput.vertragswesen ?? 0, unternehmenswissen: researchInput.unternehmenswissen ?? 0 },
       prestige: { runs: prestigeInput.runs ?? 0, points: prestigeInput.points ?? 0 },
@@ -500,6 +472,14 @@ function migrateState(state: unknown, fromVersion: number): unknown {
       ...migrated,
       m6: createInitialState().m6,
     };
+  }
+
+  if (fromVersion < 13) {
+    // v13: Filiallager und Handelsrouten entfallen; Filialen verkaufen direkt aus dem Zentrallager.
+    const cleaned: Record<string, unknown> = { ...migrated };
+    delete cleaned.branchStock;
+    delete cleaned.routes;
+    migrated = cleaned;
   }
 
   return migrated;

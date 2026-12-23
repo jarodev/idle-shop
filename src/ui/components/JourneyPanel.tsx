@@ -8,7 +8,6 @@ import {
   ordersUnlockedAt,
   processorsUnlockedAt,
   researchUnlockedAt,
-  routesUnlockedAt,
   staffUnlockedAt,
   shopManagementUnlockedAt,
   suppliersUnlockedAt,
@@ -49,7 +48,6 @@ export function JourneyPanel({ state }: JourneyPanelProps) {
             const management = shopManagementUnlockedAt(stage.level);
             const orders = ordersUnlockedAt(stage.level);
             const branches = branchesUnlockedAt(stage.level);
-            const routes = routesUnlockedAt(stage.level);
             const contracts = contractsUnlockedAt(stage.level);
             const research = researchUnlockedAt(stage.level);
             const suppliers = suppliersUnlockedAt(stage.level);
@@ -61,7 +59,6 @@ export function JourneyPanel({ state }: JourneyPanelProps) {
               ...management.map((entry) => `${entry.icon} ${entry.name}`),
               ...orders.map((order) => `${order.icon} ${order.name}`),
               ...branches.map((branch) => `${branch.icon} ${branch.name}`),
-              ...routes.map((route) => `${route.icon} ${route.name}`),
               ...contracts.map((contract) => `${contract.icon} ${contract.name}`),
               ...research.map((entry) => `${entry.icon} ${entry.name}`),
               ...suppliers.map((supplier) => `${supplier.icon} ${supplier.name}`),

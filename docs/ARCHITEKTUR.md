@@ -75,8 +75,6 @@ interface GameState {
   activeOrder: { id: OrderId; deadline: number } | null;
   ordersCompleted: Record<OrderId, number>;
   branches: Record<BranchId, number>;           // Stufe je Filiale
-  branchStock: Record<BranchId, Record<GoodId, number>>;
-  routes: Record<RouteId, number>;              // Stufe je Handelsroute
   contracts: Record<ContractId, number>;        // erfüllte Lieferungen je Vertrag
   research: Record<ResearchId, number>;         // Stufe je Forschung
   prestige: { runs: number; points: number };   // Neugründungsfortschritt
@@ -122,7 +120,9 @@ Verarbeitungsbetrieb hat einen gewünschten Ausgang `O` und einen Rohwarenbedarf
   verbrauchen die laufende Produktion, der Laden erhält nichts.
 
 Danach gilt für jede Ware mit Zufluss `A` (Produktion + Veredelungsausgang bzw. Überschuss der
-Rohware) und Nachfrage `D`:
+Rohware) und Gesamtnachfrage `D`: Die Nachfrage setzt sich aus Laden und Filialen zusammen.
+Bedient wird zuerst der Laden, danach die Filialen in Definitionsreihenfolge. Reicht der
+Zufluss bei leerem Lager nicht für die gesamte Nachfrage, wird er in dieser Reihenfolge verteilt.
 
 ```text
 Lageränderung = A − Verkauf
@@ -213,14 +213,13 @@ Ausgangsmenge der Veredelung. Die Gleichungen und die Tick-/Offline-Konsistenz s
 ### M5 – Konzern
 
 - `BRANCHES` definiert Standort, Freischaltung, Kosten, Nachfrageprofil und Marktpreis.
-- `ROUTES` verbindet eine Filiale mit einer festen Ware; `routeTransferRate` liefert die
-  Transportmenge pro Sekunde (inkl. Logistik-Forschung).
-- `advance` versorgt Filiallager aus dem zentralen Lager und verkauft danach die Filialnachfrage.
-  Filialumsatz wird mit Löhnen und dem Neugründungsbonus verrechnet.
+- Filialen verkaufen direkt aus dem zentralen Lager und konkurrieren mit dem Laden um Vorrat;
+  `computeFlows` bedient zuerst den Laden und verteilt den Rest auf die Filialen.
+  `branchIncomeRate` weist das theoretische Filialumsatz-Potenzial bei voller Bedienung aus.
 - `CONTRACTS` definiert wiederholbare Lieferungen. `deliverContract` verbraucht die
   Grundmenge aus dem zentralen Lager und zahlt die Vertragsvergütung.
-- `RESEARCH` enthält vier lineare Technologien für Routen, Filialumsatz,
-  Vertragsvergütung und Neugründungsbonus.
+- `RESEARCH` enthält vier lineare Technologien: Lagernetz (zentrale Lagerkapazität),
+  Filialumsatz, Vertragsvergütung und Neugründungsbonus.
 - `prestigeReset` setzt den Spielstand zurück und erhält Neugründungspunkte; der
   dauerhafte Bonus steigt pro Punkt um 5 %.
 - `MARKET_EVENTS` läuft in einem 600-Sekunden-Zyklus. Ereignisse wirken erst ab der
@@ -263,12 +262,15 @@ Kosten(Stufe n)    = baseCost × costGrowth^n
                      × max(1 − MAX_COST_DISCOUNT, 1 − Σ effectPerLevel Personal mit Effekt costDiscount)
 Netto-Einnahmen/s  = Bruttoumsatz/s × (1 − Lohnquote)
 Ernte              = BASE_CLICK_YIELD + Σ effectPerLevel der Ausbauten mit Effekt clickYield
-Transport/Route    = Stufe(Route) × baseTransferRate
-                     × (1 + Σ Forschung effectPerLevel routeCapacityMultiplier)
-Filialumsatz/s     = Σ Filialstufe × Nachfrageprofil(Ware) × Marktpreis(Ware)
+Lagerkapazität     = (50 + 50 × Ausbaustufe + 100 × Stufe Lagerhalle
+                      + 25 × Stufe Regale)
+                     × (1 + Σ Forschung effectPerLevel storageCapacityMultiplier)
+Filialumsatz-Potenzial/s
+                   = Σ Filialstufe × Nachfrageprofil(Ware) × Marktpreis(Ware)
                      × Marktpreis-Multiplikator(Filiale)
                      × (1 + Forschung branchIncomeMultiplier)
                      × Neugründungsbonus
+                     (tatsächlich verfügbar begrenzt durch das zentrale Lager)
 Vertragsvergütung  = Grundvergütung × (1 + erfüllte Lieferungen)
                      × (1 + Forschung contractRewardMultiplier)
 Neugründungsbonus  = 1 + 0,05 × Punkte + Forschung prestigeMultiplier
@@ -342,7 +344,7 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ```json
 {
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "savedAt": 1797927914370,
   "state": {
     "money": 12.5,
@@ -367,12 +369,6 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
     "activeOrder": null,
     "ordersCompleted": { "dorffest": 0, "bistro": 0, "feinkost": 0 },
     "branches": { "regionalmarkt": 0, "hafenstadt": 0, "hauptstadt": 0 },
-    "branchStock": {
-      "regionalmarkt": {}, "hafenstadt": {}, "hauptstadt": {}
-    },
-    "routes": {
-      "route-regionalmarkt": 0, "route-hafenstadt": 0, "route-hauptstadt": 0
-    },
     "contracts": {
       "apfelgrosskunde": 0, "hofkaesevertrag": 0, "edelwarenvertrag": 0
     },
@@ -396,15 +392,16 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ### Schema-Migration
 
-Aktuell ist `SAVE_SCHEMA_VERSION = 12`. `migrateState` ergänzt schrittweise das Personal-Feld
+Aktuell ist `SAVE_SCHEMA_VERSION = 13`. `migrateState` ergänzt schrittweise das Personal-Feld
 (`staff`, v1 → v2), die Verarbeitungsbetriebe (`processors`, v2 → v3) und die
 Qualitätsstufen (`quality`, v3 → v4), Apfelessig/Essigerei (v4 → v5) und die Lagerhalle
 (v5 → v6), die Konzernfelder (v6 → v7), Ladenmanagement/Aufträge (v7 → v8),
-Zulieferer (v8 → v9), Warenrabatte (v9 → v10), Produktionspausen (v10 → v11)
-und M6-Quests/Erfolge/Einstellungen (v11 → v12)
+Zulieferer (v8 → v9), Warenrabatte (v9 → v10), Produktionspausen (v10 → v11),
+M6-Quests/Erfolge/Einstellungen (v11 → v12) sowie das Entfernen von Filiallager und
+Handelsrouten (v12 → v13)
 mit Startwerten; danach füllt `sanitizeState` alle
 fehlenden Einzelwerte (Waren, Erzeuger, Betriebe, Qualitätsstufen, Ausbauten, Mitarbeiter,
-Filialen, Routen, Verträge, Forschung, Neugründung, Quests, Erfolge und Einstellungen)
+Filialen, Verträge, Forschung, Neugründung, Quests, Erfolge und Einstellungen)
 auf. Für künftige Versionen:
 
 1. `SAVE_SCHEMA_VERSION` in `save.ts` erhöhen.
@@ -419,7 +416,7 @@ Beispiel: neue Ware + Erzeuger.
 
 1. `types.ts`: ID zur passenden Union ergänzen (`GoodId`, `ProducerId`, …).
 2. `content.ts`: Definition in `GOODS` / `PRODUCERS` / `PROCESSORS` / `QUALITY_TIERS` /
-   `UPGRADES` / `STAFF` / `CUSTOMER_TYPES` / `SHOP_PHASES` / `BRANCHES` / `ROUTES` /
+   `UPGRADES` / `STAFF` / `CUSTOMER_TYPES` / `SHOP_PHASES` / `BRANCHES` /
    `CONTRACTS` / `RESEARCH` / `STAGES` eintragen; bei
    freischaltbaren Inhalten das `unlockLevel` setzen (0 = ab Start). Reine Rohwaren erhalten
    `processingOnly: true`.
@@ -464,11 +461,11 @@ Die Stufenanzeige in `TopBar` und `JourneyPanel` passt sich automatisch an.
 - Veredelung läuft kontinuierlich mit festen Rezepten (eine Rohware → eine Veredelungsware) und
   hat Vorrang vor dem Ladenverkauf. Mehrstufige Ketten sind über eine verarbeitete Ware als
   Input eines weiteren Betriebs möglich (z. B. Apfelsaft → Apfelessig).
-- Filialen haben feste Nachfrageprofile und ein eigenes Lager; Handelsrouten transportieren
-  jeweils genau eine Ware mit einer festen Rate. Vertragslieferungen sind wiederholbar,
+- Filialen haben feste Nachfrageprofile und verkaufen direkt aus dem zentralen Lager;
+  der Laden wird dabei zuerst bedient. Vertragslieferungen sind wiederholbar,
   Forschung ist linear und Prestige setzt den gesamten Fortschritt zurück.
-- Saisonale Ereignisse laufen in einem festen 600-Sekunden-Zyklus; Rivalen, Wettbewerbsdruck,
-  Kartenstandorte und dynamische Routenpreise sind noch nicht abgebildet.
+- Saisonale Ereignisse laufen in einem festen 600-Sekunden-Zyklus; Rivalen, Wettbewerbsdruck
+  und Kartenstandorte sind noch nicht abgebildet.
 - Ladenmanagement verwendet feste Stufen für Service, Atmosphäre, Fläche, Regale und Kasse;
   Kampagnen dauern 120 Spielsekunden, Sonderaufträge haben feste Fristen und Events folgen
   einem festen 600-Sekunden-Zyklus.

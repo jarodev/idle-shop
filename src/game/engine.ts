@@ -4,7 +4,6 @@ import {
   BASE_STORAGE_CAPACITY,
   BRANCHES,
   BRANCH_BY_ID,
-  BRANCH_STORAGE_CAPACITY_PER_LEVEL,
   CLICK_GOOD_ID,
   CONTRACTS,
   CONTRACT_BY_ID,
@@ -39,8 +38,6 @@ import {
   MARKET_PRICE_PHASE_BONUS,
   RESEARCH,
   RESEARCH_BY_ID,
-  ROUTES,
-  ROUTE_BY_ID,
   ORDERS,
   ORDER_BY_ID,
   SHOP_PHASES,
@@ -83,8 +80,6 @@ import type {
   ResearchDefinition,
   ResearchEffect,
   ResearchId,
-  RouteDefinition,
-  RouteId,
   ShopPhaseDefinition,
   ShopManagementDefinition,
   ShopManagementEffect,
@@ -206,18 +201,6 @@ function zeroBranchRecord(): Record<BranchId, number> {
   return { regionalmarkt: 0, hafenstadt: 0, hauptstadt: 0 };
 }
 
-function zeroBranchStockRecord(): Record<BranchId, Record<GoodId, number>> {
-  return {
-    regionalmarkt: zeroGoodsRecord(),
-    hafenstadt: zeroGoodsRecord(),
-    hauptstadt: zeroGoodsRecord(),
-  };
-}
-
-function zeroRouteRecord(): Record<RouteId, number> {
-  return { 'route-regionalmarkt': 0, 'route-hafenstadt': 0, 'route-hauptstadt': 0 };
-}
-
 function zeroContractRecord(): Record<ContractId, number> {
   return { apfelgrosskunde: 0, hofkaesevertrag: 0, edelwarenvertrag: 0 };
 }
@@ -283,8 +266,6 @@ export function createInitialState(): GameState {
     suppliers: zeroSupplierRecord(),
     pausedSuppliers: zeroPausedSupplierRecord(),
     branches: zeroBranchRecord(),
-    branchStock: zeroBranchStockRecord(),
-    routes: zeroRouteRecord(),
     contracts: zeroContractRecord(),
     research: zeroResearchRecord(),
     prestige: { runs: 0, points: 0 },
@@ -360,11 +341,6 @@ export function branchesUnlockedAt(stageLevel: number): BranchDefinition[] {
   return BRANCHES.filter((branch) => branch.unlockLevel === stageLevel);
 }
 
-/** Handelsrouten, die genau mit dieser Ausbaustufe neu freigeschaltet werden. */
-export function routesUnlockedAt(stageLevel: number): RouteDefinition[] {
-  return ROUTES.filter((route) => route.unlockLevel === stageLevel);
-}
-
 /** Verträge, die genau mit dieser Ausbaustufe neu freigeschaltet werden. */
 export function contractsUnlockedAt(stageLevel: number): ContractDefinition[] {
   return CONTRACTS.filter((contract) => contract.unlockLevel === stageLevel);
@@ -403,10 +379,6 @@ export function isCustomerTypeUnlocked(state: GameState, customerTypeId: Custome
 
 export function isBranchUnlocked(state: GameState, branchId: BranchId): boolean {
   return getStage(state).level >= BRANCH_BY_ID[branchId].unlockLevel;
-}
-
-export function isRouteUnlocked(state: GameState, routeId: RouteId): boolean {
-  return getStage(state).level >= ROUTE_BY_ID[routeId].unlockLevel;
 }
 
 export function isContractUnlocked(state: GameState, contractId: ContractId): boolean {
@@ -736,14 +708,14 @@ export function clickYield(state: GameState): number {
   return BASE_CLICK_YIELD + totalUpgradeEffect(state, 'clickYield');
 }
 
-/** Gesamt-Lagerkapazität aller Waren. */
+/** Gesamt-Lagerkapazität aller Waren (inkl. Lagernetz-Forschung). */
 export function storageCapacity(state: GameState): number {
-  return (
+  const baseCapacity =
     BASE_STORAGE_CAPACITY +
     getStage(state).level * STORAGE_CAPACITY_PER_STAGE +
     totalUpgradeEffect(state, 'storageCapacity') +
-    managementEffect(state, 'storageCapacity')
-  );
+    managementEffect(state, 'storageCapacity');
+  return baseCapacity * researchEffectMultiplier(state, 'storageCapacityMultiplier');
 }
 
 /** Aktuell belegter Lagerplatz. */
@@ -912,7 +884,7 @@ export function completeOrder(previous: GameState): GameState {
 }
 
 // ---------------------------------------------------------------------------
-// M5 – Filialen, Handelsrouten & Konzern
+// M5 – Filialen, Verträge & Konzern
 // ---------------------------------------------------------------------------
 
 export function researchEffectMultiplier(state: GameState, effect: ResearchEffect): number {
@@ -975,71 +947,43 @@ export function buyBranch(previous: GameState, branchId: BranchId): GameState {
   };
 }
 
-export function branchStorageCapacity(state: GameState, branchId: BranchId): number {
-  return (state.branches[branchId] ?? 0) * BRANCH_STORAGE_CAPACITY_PER_LEVEL;
-}
-
-export function branchStorageUsed(state: GameState, branchId: BranchId): number {
-  const stock = state.branchStock[branchId] ?? zeroGoodsRecord();
-  return GOODS.reduce((total, good) => total + (stock[good.id] ?? 0), 0);
-}
-
-export function routeCost(state: GameState, routeId: RouteId): number {
-  const route = ROUTE_BY_ID[routeId];
-  const level = state.routes[routeId] ?? 0;
-  return route.baseCost * route.costGrowth ** level * costMultiplier(state);
-}
-
-export function canBuyRoute(state: GameState, routeId: RouteId): boolean {
-  const route = ROUTE_BY_ID[routeId];
-  return (
-    isRouteUnlocked(state, routeId) &&
-    (state.branches[route.branchId] ?? 0) > 0 &&
-    state.money >= routeCost(state, routeId)
-  );
-}
-
-export function buyRoute(previous: GameState, routeId: RouteId): GameState {
-  if (!canBuyRoute(previous, routeId)) return previous;
-  const cost = routeCost(previous, routeId);
-  if (!Number.isFinite(cost) || previous.money < cost) return previous;
-  return {
-    ...previous,
-    money: previous.money - cost,
-    routes: {
-      ...previous.routes,
-      [routeId]: (previous.routes[routeId] ?? 0) + 1,
-    },
-  };
-}
-
-export function routeTransferRate(state: GameState, routeId: RouteId): number {
-  const route = ROUTE_BY_ID[routeId];
-  const level = state.routes[routeId] ?? 0;
-  return (
-    level *
-    route.baseTransferRate *
-    researchEffectMultiplier(state, 'routeCapacityMultiplier')
-  );
-}
-
 export function branchDemandRate(
   state: GameState,
   branchId: BranchId,
   goodId: GoodId,
   playTime = state.stats.playTime,
 ): number {
-  const branch = BRANCH_BY_ID[branchId];
-  const level = state.branches[branchId] ?? 0;
-  if (!isBranchUnlocked(state, branchId) || level <= 0) return 0;
-  return (
-    level *
-    (branch.demand[goodId] ?? 0) *
-    marketEventDemandMultiplier(state, playTime) *
-    researchEffectMultiplier(state, 'branchIncomeMultiplier')
+  return branchDemandWithMultipliers(
+    state,
+    BRANCH_BY_ID[branchId],
+    goodId,
+    getStage(state).level,
+    marketEventDemandMultiplier(state, playTime),
+    researchEffectMultiplier(state, 'branchIncomeMultiplier'),
   );
 }
 
+/** Filialnachfrage je Ware bei gegebener Ausbaustufe und bereits berechneten Faktoren. */
+function branchDemandWithMultipliers(
+  state: GameState,
+  branch: BranchDefinition,
+  goodId: GoodId,
+  stageLevel: number,
+  eventMultiplier: number,
+  researchMultiplier: number,
+): number {
+  if (branch.unlockLevel > stageLevel) return 0;
+  const level = state.branches[branch.id] ?? 0;
+  if (level <= 0) return 0;
+  const demandPerLevel = branch.demand[goodId] ?? 0;
+  if (demandPerLevel <= 0) return 0;
+  return level * demandPerLevel * eventMultiplier * researchMultiplier;
+}
+
+/**
+ * Möglicher Filialumsatz pro Sekunde, wenn alle Nachfrageprofile voll bedient
+ * werden. Die tatsächliche Bedienung hängt vom verfügbaren zentralen Lager ab.
+ */
 export function branchIncomeRate(
   state: GameState,
   playTime = state.stats.playTime,
@@ -1475,6 +1419,12 @@ export function staffCost(state: GameState, staffId: StaffId): number {
   return staff.baseCost * staff.costGrowth ** level * costMultiplier(state);
 }
 
+interface SalesChannel {
+  demand: number;
+  /** Umsatz je verkaufter Einheit inkl. Prestige-Bonus. */
+  unitRevenue: number;
+}
+
 interface GoodFlow {
   good: GoodDefinition;
   /** Bruttoerzeugung durch Erzeuger pro Sekunde. */
@@ -1483,9 +1433,9 @@ interface GoodFlow {
   processedOutput: number;
   /** Rohwareneinsatz der Veredelung pro Sekunde (nur bei Rohwaren > 0). */
   processingInput: number;
-  demand: number;
   soldRate: number;
-  price: number;
+  /** Bruttoumsatz der Ware pro Sekunde inkl. Filialen und Prestige-Bonus. */
+  revenueRate: number;
   stockChange: number;
   /** Zeit bis zum Leerlaufen des Lagers im aktuellen Abschnitt (Infinity = nie). */
   timeToEmpty: number;
@@ -1497,22 +1447,59 @@ interface FlowResult {
   processorOutputs: Record<ProcessorId, number>;
 }
 
-function applyShopSales(
+/**
+ * Verkauft aus Zufluss und Lager. Zuerst wird der Laden bedient, danach die
+ * Filialen in Definitionsreihenfolge. Reicht der Zufluss nicht für die gesamte
+ * Nachfrage und ist das Lager leer, wird der Zufluss in dieser Reihenfolge verteilt.
+ */
+function applySales(
   stock: number,
   inflow: number,
-  demand: number,
-): { soldRate: number; stockChange: number; timeToEmpty: number } {
-  if (inflow >= demand) {
-    return { soldRate: demand, stockChange: inflow - demand, timeToEmpty: Infinity };
+  channels: readonly SalesChannel[],
+): {
+  soldRate: number;
+  revenueRate: number;
+  stockChange: number;
+  timeToEmpty: number;
+} {
+  let totalDemand = 0;
+  let fullRevenueRate = 0;
+  for (const channel of channels) {
+    totalDemand += channel.demand;
+    fullRevenueRate += channel.demand * channel.unitRevenue;
+  }
+
+  if (inflow >= totalDemand) {
+    return {
+      soldRate: totalDemand,
+      revenueRate: fullRevenueRate,
+      stockChange: inflow - totalDemand,
+      timeToEmpty: Infinity,
+    };
   }
   if (stock > 0) {
     return {
-      soldRate: demand,
-      stockChange: inflow - demand,
-      timeToEmpty: stock / (demand - inflow),
+      soldRate: totalDemand,
+      revenueRate: fullRevenueRate,
+      stockChange: inflow - totalDemand,
+      timeToEmpty: stock / (totalDemand - inflow),
     };
   }
-  return { soldRate: inflow, stockChange: 0, timeToEmpty: Infinity };
+
+  let remaining = inflow;
+  let revenueRate = 0;
+  for (const channel of channels) {
+    const amount = Math.min(remaining, channel.demand);
+    revenueRate += amount * channel.unitRevenue;
+    remaining -= amount;
+    if (remaining <= 0) break;
+  }
+  return {
+    soldRate: inflow,
+    revenueRate,
+    stockChange: 0,
+    timeToEmpty: Infinity,
+  };
 }
 
 /**
@@ -1580,6 +1567,12 @@ function computeFlows(
 
   const flows: GoodFlow[] = [];
   let grossRate = 0;
+  const prestigeMul = prestigeMultiplier(state);
+  const marketEventMul = marketEventDemandMultiplier(state, playTime);
+  const branchResearchMul = researchEffectMultiplier(state, 'branchIncomeMultiplier');
+  const activeBranches = BRANCHES.filter(
+    (branch) => (state.branches[branch.id] ?? 0) > 0,
+  );
 
   for (const good of GOODS) {
     if (good.unlockLevel > stageLevel) continue;
@@ -1589,43 +1582,70 @@ function computeFlows(
     const desiredInput = desiredInputs[good.id];
     const processingInput = desiredInput * utilization[good.id];
     const qualityDemandMul = qualityDemandMultiplier(state, good.id);
-    const demand = good.processingOnly
+    const shopDemand = good.processingOnly
       ? 0
       : customerDemandAt(stageLevel, phaseId, good.id) *
         demandMul *
         managementDemandMultiplier(state, playTime) *
         qualityDemandMul *
         discountDemandMultiplier(state, good.id, playTime) *
-        marketEventDemandMultiplier(state, playTime);
-    const price = priceOf(state, good.id, playTime);
+        marketEventMul;
+    const unitRevenue = priceOf(state, good.id, playTime) * prestigeMul;
     const currentStock = stock[good.id] ?? 0;
 
-    let soldRate: number;
+    const channels: SalesChannel[] = [];
+    if (shopDemand > 0) {
+      channels.push({ demand: shopDemand, unitRevenue });
+    }
+    for (const branch of activeBranches) {
+      const branchDemand = branchDemandWithMultipliers(
+        state,
+        branch,
+        good.id,
+        stageLevel,
+        marketEventMul,
+        branchResearchMul,
+      );
+      if (branchDemand <= 0) continue;
+      channels.push({
+        demand: branchDemand,
+        unitRevenue: unitRevenue * branch.marketMultiplier,
+      });
+    }
+
+    let soldRate = 0;
+    let revenueRate = 0;
     let stockChange: number;
     let timeToEmpty: number;
 
     if (desiredInput > 0) {
       if (producerRate >= desiredInput) {
-        // Betriebe verbrauchen nur den laufenden Zufluss, der Rest geht in den Laden.
+        // Betriebe verbrauchen nur den laufenden Zufluss, der Rest geht in den Verkauf.
         const inflow = producerRate + processedOutput - processingInput;
-        ({ soldRate, stockChange, timeToEmpty } = applyShopSales(currentStock, inflow, demand));
+        ({ soldRate, revenueRate, stockChange, timeToEmpty } = applySales(
+          currentStock,
+          inflow,
+          channels,
+        ));
       } else {
         const shortage = desiredInput - producerRate - processedOutput;
         if (currentStock > 0 && shortage > 0) {
-          // Lager wird vorrangig für die Veredelung geleert; der Laden bekommt nichts.
-          soldRate = 0;
+          // Lager wird vorrangig für die Veredelung geleert; Verkauf bekommt nichts.
           stockChange = -shortage;
           timeToEmpty = currentStock / shortage;
         } else {
-          // Betriebe laufen nur mit dem laufenden Zufluss, auch der Laden bekommt nichts.
-          soldRate = 0;
+          // Betriebe laufen nur mit dem laufenden Zufluss, auch der Verkauf bekommt nichts.
           stockChange = 0;
           timeToEmpty = Infinity;
         }
       }
     } else {
       const inflow = producerRate + processedOutput;
-      ({ soldRate, stockChange, timeToEmpty } = applyShopSales(currentStock, inflow, demand));
+      ({ soldRate, revenueRate, stockChange, timeToEmpty } = applySales(
+        currentStock,
+        inflow,
+        channels,
+      ));
     }
 
     flows.push({
@@ -1633,13 +1653,12 @@ function computeFlows(
       producerRate,
       processedOutput,
       processingInput,
-      demand,
       soldRate,
-      price,
+      revenueRate,
       stockChange,
       timeToEmpty,
     });
-    grossRate += soldRate * price * prestigeMultiplier(state);
+    grossRate += revenueRate;
   }
 
   return { flows, grossRate, processorOutputs };
@@ -1706,7 +1725,7 @@ export function incomeRate(
     state.stock,
   );
   const flow = flows.find((entry) => entry.good.id === goodId);
-  return flow ? flow.soldRate * flow.price * prestigeMultiplier(state) : 0;
+  return flow ? flow.revenueRate : 0;
 }
 
 /** Netto-Einnahmen pro Sekunde nach Abzug der Löhne. */
@@ -1760,11 +1779,6 @@ export function advance(
   const netMultiplier = 1 - wagesShare;
 
   const stock: Record<GoodId, number> = { ...previous.stock };
-  const branchStock: Record<BranchId, Record<GoodId, number>> = {
-    regionalmarkt: { ...previous.branchStock.regionalmarkt },
-    hafenstadt: { ...previous.branchStock.hafenstadt },
-    hauptstadt: { ...previous.branchStock.hauptstadt },
-  };
   let money = previous.money;
   let totalEarned = previous.totalEarned;
   let totalSold = 0;
@@ -1801,13 +1815,9 @@ export function advance(
       if (flow.timeToEmpty < minTimeToEmpty) minTimeToEmpty = flow.timeToEmpty;
     }
 
-    const branchGrossRate = branchIncomeRate(previous, playTime);
     const timeToStageChange =
-      nextStage && grossRate + branchGrossRate > 0
-        ? Math.max(
-            0,
-            (nextStage.threshold - totalEarned) / (grossRate + branchGrossRate),
-          )
+      nextStage && grossRate > 0
+        ? Math.max(0, (nextStage.threshold - totalEarned) / grossRate)
         : Infinity;
 
     let dt = Math.min(
@@ -1846,8 +1856,8 @@ export function advance(
         good,
         producerRate,
         processedOutput,
-        price,
         soldRate,
+        revenueRate,
         stockChange,
         timeToEmpty,
       } = flow;
@@ -1869,46 +1879,8 @@ export function advance(
       stock[good.id] = newStock;
       summary.goodsProduced[good.id] += (producerRate + processedOutput) * dt;
       summary.goodsSold[good.id] += sold;
-      earned += sold * price * prestigeMultiplier(previous);
+      earned += revenueRate * dt;
       totalSold += sold;
-    }
-
-    for (const route of ROUTES) {
-      const routeLevel = previous.routes[route.id] ?? 0;
-      const branchLevel = previous.branches[route.branchId] ?? 0;
-      if (routeLevel <= 0 || branchLevel <= 0) continue;
-
-      const branchStockRecord = branchStock[route.branchId];
-      const used = GOODS.reduce(
-        (total, good) => total + (branchStockRecord[good.id] ?? 0),
-        0,
-      );
-      const available = branchStorageCapacity(previous, route.branchId) - used;
-      const transferred = Math.min(
-        routeTransferRate(previous, route.id) * dt,
-        stock[route.goodId] ?? 0,
-        Math.max(0, available),
-      );
-      stock[route.goodId] = (stock[route.goodId] ?? 0) - transferred;
-      branchStockRecord[route.goodId] =
-        (branchStockRecord[route.goodId] ?? 0) + transferred;
-    }
-
-    for (const branch of BRANCHES) {
-      if ((previous.branches[branch.id] ?? 0) <= 0) continue;
-      const branchStockRecord = branchStock[branch.id];
-      for (const good of GOODS) {
-        const demand = branchDemandRate(previous, branch.id, good.id, playTime);
-        const sold = Math.min(demand * dt, branchStockRecord[good.id] ?? 0);
-        branchStockRecord[good.id] -= sold;
-        summary.goodsSold[good.id] += sold;
-        totalSold += sold;
-        earned +=
-          sold *
-          priceOf(previous, good.id, playTime) *
-          branch.marketMultiplier *
-          prestigeMultiplier(previous);
-      }
     }
 
     const wages = earned * wagesShare;
@@ -1922,7 +1894,7 @@ export function advance(
     // Freischaltungen (Kundentypen, Waren, Betriebe) sauber berücksichtigt.
     if (
       nextStage &&
-      grossRate + branchGrossRate > 0 &&
+      grossRate > 0 &&
       timeToStageChange <= dt
     ) {
       totalEarned = Math.max(totalEarned, nextStage.threshold);
@@ -1937,7 +1909,6 @@ export function advance(
     money,
     totalEarned,
     stock,
-    branchStock,
     activeOrder:
       previous.activeOrder &&
       previous.activeOrder.deadline > previous.stats.playTime + seconds

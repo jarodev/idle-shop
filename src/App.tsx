@@ -94,7 +94,6 @@ export default function App() {
           <ConsolidationPanel
             state={state}
             onBuyBranch={game.buyBranch}
-            onBuyRoute={game.buyRoute}
             onDeliverContract={game.deliverContract}
             onBuyResearch={game.buyResearch}
             onPrestige={handlePrestige}

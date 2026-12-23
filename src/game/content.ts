@@ -22,8 +22,6 @@ import type {
   QuestId,
   ResearchDefinition,
   ResearchId,
-  RouteDefinition,
-  RouteId,
   SupplierDefinition,
   SupplierId,
   QualityTierDefinition,
@@ -205,8 +203,6 @@ export const STORAGE_CAPACITY_PER_STAGE = 50;
 export const STORAGE_CAPACITY_PER_UPGRADE = 100;
 /** Zuschlag je späterer Ladenphase für automatische Marktpreise. */
 export const MARKET_PRICE_PHASE_BONUS = 0.1;
-/** Lagerplatz je Filialstufe. */
-export const BRANCH_STORAGE_CAPACITY_PER_LEVEL = 100;
 /** Dauer des saisonalen Ereigniszyklus. */
 export const MARKET_EVENT_CYCLE_SECONDS = 600;
 /** Dauer einer Marketingkampagne in Spielsekunden. */
@@ -724,45 +720,6 @@ export const BRANCHES: readonly BranchDefinition[] = [
   },
 ];
 
-export const ROUTES: readonly RouteDefinition[] = [
-  {
-    id: 'route-regionalmarkt',
-    branchId: 'regionalmarkt',
-    name: 'Regionalroute',
-    description: 'Liefert Äpfel an den Regionalmarkt.',
-    icon: '🛣️',
-    goodId: 'apfel',
-    baseCost: 250_000,
-    costGrowth: 1.75,
-    baseTransferRate: 0.5,
-    unlockLevel: 4,
-  },
-  {
-    id: 'route-hafenstadt',
-    branchId: 'hafenstadt',
-    name: 'Hafenroute',
-    description: 'Liefert Milch an die Hafenstadt-Filiale.',
-    icon: '🚢',
-    goodId: 'milch',
-    baseCost: 1_000_000,
-    costGrowth: 1.8,
-    baseTransferRate: 0.25,
-    unlockLevel: 4,
-  },
-  {
-    id: 'route-hauptstadt',
-    branchId: 'hauptstadt',
-    name: 'Konzernroute',
-    description: 'Liefert Käse an die Hauptstadt-Filiale.',
-    icon: '🚛',
-    goodId: 'kaese',
-    baseCost: 10_000_000,
-    costGrowth: 1.85,
-    baseTransferRate: 0.15,
-    unlockLevel: 5,
-  },
-];
-
 export const CONTRACTS: readonly ContractDefinition[] = [
   {
     id: 'apfelgrosskunde',
@@ -799,11 +756,11 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 export const RESEARCH: readonly ResearchDefinition[] = [
   {
     id: 'logistik',
-    name: 'Logistiknetz',
-    description: 'Erhöht die Transportmenge aller Handelsrouten.',
-    icon: '🗺️',
-    effect: 'routeCapacityMultiplier',
-    effectPerLevel: 0.15,
+    name: 'Lagernetz',
+    description: 'Erhöht die zentrale Lagerkapazität um 10 % je Stufe.',
+    icon: '🏗️',
+    effect: 'storageCapacityMultiplier',
+    effectPerLevel: 0.1,
     baseCost: 1_000_000,
     costGrowth: 1.8,
     unlockLevel: 4,
@@ -1118,10 +1075,6 @@ export const ORDER_BY_ID: Record<OrderId, OrderDefinition> = Object.fromEntries(
 export const BRANCH_BY_ID: Record<BranchId, BranchDefinition> = Object.fromEntries(
   BRANCHES.map((branch) => [branch.id, branch]),
 ) as Record<BranchId, BranchDefinition>;
-
-export const ROUTE_BY_ID: Record<RouteId, RouteDefinition> = Object.fromEntries(
-  ROUTES.map((route) => [route.id, route]),
-) as Record<RouteId, RouteDefinition>;
 
 export const CONTRACT_BY_ID: Record<ContractId, ContractDefinition> = Object.fromEntries(
   CONTRACTS.map((contract) => [contract.id, contract]),

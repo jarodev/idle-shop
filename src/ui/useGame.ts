@@ -9,7 +9,6 @@ import {
   buyQuality,
   buyShopManagement,
   buyResearch,
-  buyRoute,
   buyStaff,
   buySupplier,
   buyUpgrade,
@@ -44,7 +43,6 @@ import type {
   ProcessorId,
   QuestId,
   ResearchId,
-  RouteId,
   StaffId,
   SupplierId,
   StageDefinition,
@@ -84,7 +82,6 @@ type UiAction =
   | { type: 'acceptOrder'; orderId: OrderId }
   | { type: 'completeOrder' }
   | { type: 'buyBranch'; branchId: BranchId }
-  | { type: 'buyRoute'; routeId: RouteId }
   | { type: 'deliverContract'; contractId: ContractId }
   | { type: 'buyResearch'; researchId: ResearchId }
   | { type: 'prestige' }
@@ -139,8 +136,6 @@ function uiReducer(ui: UiState, action: UiAction): UiState {
       return { ...ui, game: completeOrder(ui.game) };
     case 'buyBranch':
       return { ...ui, game: buyBranch(ui.game, action.branchId) };
-    case 'buyRoute':
-      return { ...ui, game: buyRoute(ui.game, action.routeId) };
     case 'deliverContract':
       return { ...ui, game: deliverContract(ui.game, action.contractId) };
     case 'buyResearch':
@@ -323,11 +318,6 @@ export function useGame() {
     presentationAudio.play('buy');
   }, []);
 
-  const purchaseRoute = useCallback((routeId: RouteId) => {
-    dispatch({ type: 'buyRoute', routeId });
-    presentationAudio.play('buy');
-  }, []);
-
   const deliverContractNow = useCallback((contractId: ContractId) => {
     dispatch({ type: 'deliverContract', contractId });
   }, []);
@@ -427,7 +417,6 @@ export function useGame() {
     acceptOrder: acceptSpecialOrder,
     completeOrder: completeSpecialOrder,
     buyBranch: purchaseBranch,
-    buyRoute: purchaseRoute,
     deliverContract: deliverContractNow,
     buyResearch: purchaseResearch,
     prestige: prestigeNow,

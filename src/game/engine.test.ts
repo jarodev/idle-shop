@@ -9,14 +9,12 @@ import {
   branchCost,
   branchDemandRate,
   branchIncomeRate,
-  branchStorageCapacity,
   buyProcessor,
   buySupplier,
   buyProducer,
   buyQuality,
   buyShopManagement,
   buyResearch,
-  buyRoute,
   buyStaff,
   buyUpgrade,
   buyBranch,
@@ -31,7 +29,6 @@ import {
   canStartCampaign,
   canBuyResearch,
   canDeliverContract,
-  canBuyRoute,
   canBuyStaff,
   canBuyUpgrade,
   canPrestige,
@@ -111,7 +108,6 @@ import {
   storageFillRatio,
   storageUsed,
   supplyRate,
-  routeTransferRate,
   totalIncomePerSecond,
   tutorialProgress,
   tutorialStep,
@@ -263,14 +259,6 @@ describe('Startzustand', () => {
       hafenstadt: 0,
       hauptstadt: 0,
     });
-    expect(state.routes).toEqual({
-      'route-regionalmarkt': 0,
-      'route-hafenstadt': 0,
-      'route-hauptstadt': 0,
-    });
-    expect(state.branchStock.regionalmarkt.apfel).toBe(0);
-    expect(state.branchStock.hafenstadt.apfel).toBe(0);
-    expect(state.branchStock.hauptstadt.apfel).toBe(0);
     expect(state.contracts).toEqual({
       apfelgrosskunde: 0,
       hofkaesevertrag: 0,
@@ -467,7 +455,7 @@ describe('Lagerkapazität', () => {
 });
 
 describe('M5 – Konzern', () => {
-  it('eröffnet Filialen und versorgt sie über Handelsrouten', () => {
+  it('eröffnet Filialen und verkauft direkt aus dem zentralen Lager', () => {
     const state = withState({
       totalEarned: 10_000_000,
       money: 3_000_000,
@@ -478,21 +466,66 @@ describe('M5 – Konzern', () => {
     const branch = buyBranch(state, 'regionalmarkt');
     expect(branch.money).toBe(1_000_000);
     expect(branch.branches.regionalmarkt).toBe(1);
-    expect(branchStorageCapacity(branch, 'regionalmarkt')).toBe(100);
+    expect(branchDemandRate(branch, 'regionalmarkt', 'apfel', 0)).toBeCloseTo(2.4);
+    expect(branchIncomeRate(branch, 0)).toBeCloseTo(40.8);
 
-    const routed = buyRoute(branch, 'route-regionalmarkt');
-    expect(canBuyRoute(branch, 'route-regionalmarkt')).toBe(true);
-    expect(routed.money).toBe(750_000);
-    expect(routed.routes['route-regionalmarkt']).toBe(1);
-    expect(routeTransferRate(routed, 'route-regionalmarkt')).toBeCloseTo(0.5);
-    expect(branchDemandRate(routed, 'regionalmarkt', 'apfel', 0)).toBeCloseTo(2.4);
-    expect(branchIncomeRate(routed, 0)).toBeCloseTo(40.8);
+    const { state: next, summary } = advance(branch, 10);
+    // Laden verkauft zuerst 40,1625 Äpfel, die Filiale direkt 24 aus demselben Lager.
+    expect(next.stock.apfel).toBeCloseTo(35.8375);
+    expect(summary.goodsSold.apfel).toBeCloseTo(64.1625);
+    expect(next.money).toBeCloseTo(1_000_128.325);
+  });
 
-    const { state: next, summary } = advance(routed, 10);
-    expect(next.stock.apfel).toBeCloseTo(54.8375);
-    expect(next.branchStock.regionalmarkt.apfel).toBeCloseTo(0);
-    expect(summary.goodsSold.apfel).toBeCloseTo(45.1625);
-    expect(next.money).toBeCloseTo(750_090.325);
+  it('lässt Laden und Filialen um den zentralen Vorrat konkurrieren', () => {
+    const state = withState({
+      totalEarned: 10_000_000,
+      stock: { apfel: 10 },
+      branches: { regionalmarkt: 1 },
+    });
+    const { state: next, summary } = advance(state, 2);
+    // Beide Nachfrageprofile zusammen leeren das Lager vor Ablauf der 2 Sekunden.
+    expect(next.stock.apfel).toBeCloseTo(0);
+    expect(summary.goodsSold.apfel).toBeCloseTo(10);
+    expect(next.money).toBeCloseTo(20);
+  });
+
+  it('bedient bei knappem Zufluss zuerst den Laden', () => {
+    const state = withState({
+      totalEarned: 10_000_000,
+      producers: { milchkuh: 8 },
+      branches: { hafenstadt: 1 },
+    });
+    const shopDemand = demandRate(state, 'milch', 0);
+    const branchDemand = branchDemandRate(state, 'hafenstadt', 'milch', 0);
+    const inflow = 8 * 0.2;
+    expect(shopDemand).toBeLessThan(inflow);
+    expect(inflow).toBeLessThan(shopDemand + branchDemand);
+
+    const { state: next, summary } = advance(state, 1);
+    const price = priceOf(state, 'milch', 0);
+    // Der Laden wird voll bedient, die Hafenstadt-Filiale bekommt nur den Rest.
+    const expectedRevenue =
+      shopDemand * price + (inflow - shopDemand) * price * 1.15;
+    expect(summary.goodsSold.milch).toBeCloseTo(inflow);
+    expect(next.money).toBeCloseTo(expectedRevenue);
+  });
+
+  it('erweitert die zentrale Lagerkapazität über die Lagernetz-Forschung', () => {
+    const research = { logistik: 1, marketing: 0, vertragswesen: 0, unternehmenswissen: 0 };
+    const state = withState({ research });
+    expect(storageCapacity(state)).toBeCloseTo(55);
+
+    const expanded = withState({
+      totalEarned: 1_000,
+      upgrades: { lagerhalle: 1 },
+      research,
+    });
+    expect(storageCapacity(expanded)).toBeCloseTo(220);
+
+    const doubled = withState({
+      research: { ...research, logistik: 2 },
+    });
+    expect(storageCapacity(doubled)).toBeCloseTo(60);
   });
 
   it('liefert Verträge und erforscht Konzernboni', () => {

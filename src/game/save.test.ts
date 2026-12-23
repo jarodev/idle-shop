@@ -313,8 +313,6 @@ describe('Validierung des Spielzustands', () => {
     const initial = createInitialState();
     const legacyState: Partial<typeof initial> = { ...initial };
     delete legacyState.branches;
-    delete legacyState.branchStock;
-    delete legacyState.routes;
     delete legacyState.contracts;
     delete legacyState.research;
     delete legacyState.prestige;
@@ -331,12 +329,6 @@ describe('Validierung des Spielzustands', () => {
       hafenstadt: 0,
       hauptstadt: 0,
     });
-    expect(parsed?.state.branchStock.regionalmarkt.apfel).toBe(0);
-    expect(parsed?.state.routes).toEqual({
-      'route-regionalmarkt': 0,
-      'route-hafenstadt': 0,
-      'route-hauptstadt': 0,
-    });
     expect(parsed?.state.contracts).toEqual({
       apfelgrosskunde: 0,
       hofkaesevertrag: 0,
@@ -349,6 +341,38 @@ describe('Validierung des Spielzustands', () => {
       unternehmenswissen: 0,
     });
     expect(parsed?.state.prestige).toEqual({ runs: 0, points: 0 });
+  });
+
+  it('entfernt Filiallager und Handelsrouten beim Wechsel auf Schema 13', () => {
+    const legacyState = {
+      ...createInitialState(),
+      branchStock: {
+        regionalmarkt: { apfel: 40 },
+        hafenstadt: { apfel: 0 },
+        hauptstadt: { apfel: 0 },
+      },
+      routes: {
+        'route-regionalmarkt': 3,
+        'route-hafenstadt': 0,
+        'route-hauptstadt': 0,
+      },
+    };
+
+    const saved = JSON.stringify({
+      schemaVersion: 12,
+      savedAt: T0,
+      state: legacyState,
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.state).not.toHaveProperty('branchStock');
+    expect(parsed?.state).not.toHaveProperty('routes');
+    expect(parsed?.state.branches).toEqual({
+      regionalmarkt: 0,
+      hafenstadt: 0,
+      hauptstadt: 0,
+    });
   });
 
   it('migriert Spielstände der Version 7 auf Ladenmanagement', () => {

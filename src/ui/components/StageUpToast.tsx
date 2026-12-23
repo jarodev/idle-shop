@@ -7,7 +7,6 @@ import {
   ordersUnlockedAt,
   processorsUnlockedAt,
   researchUnlockedAt,
-  routesUnlockedAt,
   staffUnlockedAt,
   suppliersUnlockedAt,
   shopManagementUnlockedAt,
@@ -35,7 +34,6 @@ export function StageUpToast({ stage, onClose }: StageUpToastProps) {
   const management = shopManagementUnlockedAt(stage.level);
   const orders = ordersUnlockedAt(stage.level);
   const branches = branchesUnlockedAt(stage.level);
-  const routes = routesUnlockedAt(stage.level);
   const contracts = contractsUnlockedAt(stage.level);
   const research = researchUnlockedAt(stage.level);
 
@@ -88,12 +86,6 @@ export function StageUpToast({ stage, onClose }: StageUpToastProps) {
         {branches.length > 0 && (
           <span className="toast__unlocks">
             Neue Filialen: {branches.map((branch) => `${branch.icon} ${branch.name}`).join(' · ')}
-          </span>
-        )}
-        {routes.length > 0 && (
-          <span className="toast__unlocks">
-            Neue Handelsrouten:{' '}
-            {routes.map((route) => `${route.icon} ${route.name}`).join(' · ')}
           </span>
         )}
         {contracts.length > 0 && (
