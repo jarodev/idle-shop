@@ -13,7 +13,8 @@ Personal und Filialen.
 
 ## Schnellstart
 
-Voraussetzung: Node.js (getestet mit v26) und npm.
+Voraussetzung: Node.js mindestens v24 (getestet mit v26) und npm. Für Deployments ist
+Node.js ≥ 24 über `package.json` (`engines.node`), `.nvmrc` und `.node-version` verpflichtend.
 
 ```bash
 npm install
@@ -21,6 +22,14 @@ npm run dev
 ```
 
 Danach im Browser die angezeigte Adresse öffnen (standardmäßig <http://localhost:5173>).
+
+### Deployment
+
+Jeder Push auf `main` baut und testet das Projekt automatisch mit Node.js 24 und veröffentlicht
+`dist/` über den Workflow `.github/workflows/deploy-pages.yml` auf GitHub Pages. Dafür muss in
+den Repository-Einstellungen unter **Settings → Pages → Source** die Option
+**GitHub Actions** gewählt sein. Die veröffentlichte Seite liegt unter
+<https://jarodev.github.io/idle-shop/>.
 
 | Befehl              | Beschreibung                                   |
 | ------------------- | ---------------------------------------------- |

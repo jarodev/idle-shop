@@ -3,7 +3,10 @@
   "private": true,
   "version": "0.9.0",
   "type": "module",
-  "description": "Idle Shop – Vom Hofladen zum Handelskonzern",
+  "description": "Idle Shop - Vom Hofladen zum Handelskonzern",
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
