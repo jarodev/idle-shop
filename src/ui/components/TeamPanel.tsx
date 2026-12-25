@@ -1,5 +1,17 @@
-import { MAX_COST_DISCOUNT, MAX_WAGE_SHARE, STAFF, STAGES } from '../../game/content';
-import { isStaffUnlocked, staffCost, wageShare } from '../../game/engine';
+import {
+  MAX_COST_DISCOUNT,
+  MAX_THEFT_PROTECTION,
+  MAX_WAGE_SHARE,
+  STAFF,
+  STAGES,
+} from '../../game/content';
+import {
+  isStaffUnlocked,
+  isTheftUnlocked,
+  staffCost,
+  theftProtection,
+  wageShare,
+} from '../../game/engine';
 import { formatBonusPercent, formatMoney, formatPercent } from '../../game/format';
 import type { GameState, StaffDefinition, StaffId } from '../../game/types';
 import { CollapsiblePanel, PanelSummaryItem } from './CollapsiblePanel';
@@ -17,6 +29,8 @@ function perLevelText(staff: StaffDefinition): string {
       return `${formatBonusPercent(staff.effectPerLevel)} Produktion`;
     case 'costDiscount':
       return `${formatBonusPercent(-staff.effectPerLevel)} Anschaffungskosten`;
+    case 'theftProtection':
+      return `${formatBonusPercent(staff.effectPerLevel)} Diebstahlschutz`;
   }
 }
 
@@ -32,6 +46,8 @@ function currentBonusText(state: GameState, staff: StaffDefinition): string {
       return `${formatBonusPercent(total)} Produktion`;
     case 'costDiscount':
       return `${formatBonusPercent(-Math.min(total, MAX_COST_DISCOUNT))} Anschaffungskosten`;
+    case 'theftProtection':
+      return `${formatBonusPercent(Math.min(total, MAX_THEFT_PROTECTION))} Diebstahlschutz`;
   }
 }
 
@@ -56,6 +72,12 @@ export function TeamPanel({ state, onBuy }: TeamPanelProps) {
             label="Lohnlimit"
             value={totalWage >= MAX_WAGE_SHARE ? 'Erreicht' : 'Noch nicht erreicht'}
           />
+          {isTheftUnlocked(state) && (
+            <PanelSummaryItem
+              label="Diebstahlschutz"
+              value={formatPercent(theftProtection(state))}
+            />
+          )}
         </>
       }
     >
@@ -64,6 +86,11 @@ export function TeamPanel({ state, onBuy }: TeamPanelProps) {
         <p className="staff-summary">
           Aktuelle Lohnquote: <strong>{formatPercent(totalWage)}</strong> des Umsatzes
           {totalWage >= MAX_WAGE_SHARE ? ' (gedeckelt)' : ''}
+          {isTheftUnlocked(state) && (
+            <>
+              {' · '}Diebstahlschutz: <strong>{formatPercent(theftProtection(state))}</strong>
+            </>
+          )}
         </p>
       )}
 

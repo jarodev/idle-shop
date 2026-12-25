@@ -1,4 +1,5 @@
 import {
+  ACHIEVEMENTS,
   ACHIEVEMENT_BY_ID,
   BASE_CLICK_YIELD,
   BASE_STORAGE_CAPACITY,
@@ -15,6 +16,8 @@ import {
   GOOD_DISCOUNT_MAX_DURATION_SECONDS,
   GOOD_DISCOUNT_MAX_PERCENT,
   MAX_COST_DISCOUNT,
+  MAX_THEFT_PROTECTION,
+  MAX_UPGRADE_LEVEL,
   MAX_WAGE_SHARE,
   MANAGEMENT_EVENT_CYCLE_SECONDS,
   MANAGEMENT_EVENTS,
@@ -50,6 +53,13 @@ import {
   STORAGE_CAPACITY_PER_STAGE,
   SUPPLIERS,
   SUPPLIER_BY_ID,
+  THEFT_BASE_CHANCE,
+  THEFT_CASH_SECONDS_MAX,
+  THEFT_CASH_SECONDS_MIN,
+  THEFT_CHECK_INTERVAL_SECONDS,
+  THEFT_STOCK_SHARE_MAX,
+  THEFT_STOCK_SHARE_MIN,
+  THEFT_UNLOCK_LEVEL,
   UPGRADES,
   UPGRADE_BY_ID,
 } from './content';
@@ -90,6 +100,7 @@ import type {
   SupplierDefinition,
   SupplierId,
   StageDefinition,
+  TheftEvent,
   UpgradeEffect,
   UpgradeId,
 } from './types';
@@ -101,12 +112,20 @@ import type {
 
 export interface SimulationSummary {
   seconds: number;
-  /** Tatsächlich gutgeschriebener Umsatz (nach Löhnen). */
+  /** Tatsächlich gutgeschriebener Umsatz (nach Löhnen, vor Diebstählen). */
   moneyEarned: number;
   /** Anteil des Umsatzes, der als Lohn abgezogen wurde. */
   wagesPaid: number;
   goodsProduced: Record<GoodId, number>;
   goodsSold: Record<GoodId, number>;
+  /** Anzahl der Ladendiebstähle im Zeitraum. */
+  thefts: number;
+  /** Bei Kassendiebstählen gestohlener Geldbetrag. */
+  stolenMoney: number;
+  /** Bei Lagerdiebstählen gestohlene Warenmenge je Ware. */
+  stolenGoods: Record<GoodId, number>;
+  /** Einzelne Diebstähle (für Live-Meldungen und Offline-Zusammenfassung). */
+  theftEvents: TheftEvent[];
 }
 
 export interface OfflineResult {
@@ -125,13 +144,23 @@ function zeroGoodsRecord(): Record<GoodId, number> {
     apfelsaft: 0,
     milch: 0,
     getreide: 0,
+    mehl: 0,
     kaese: 0,
     brot: 0,
+    kuchen: 0,
     apfelessig: 0,
     gemuese: 0,
     tomate: 0,
     tomatensuppe: 0,
     gewuerze: 0,
+    kaffeebohnen: 0,
+    roestkaffee: 0,
+    fisch: 0,
+    raeucherfisch: 0,
+    trauben: 0,
+    wein: 0,
+    kakaobohnen: 0,
+    schokolade: 0,
   };
 }
 
@@ -148,26 +177,54 @@ function zeroDiscountRecord(): Record<GoodId, GoodDiscount> {
     apfelsaft: { percent: 0, until: 0 },
     milch: { percent: 0, until: 0 },
     getreide: { percent: 0, until: 0 },
+    mehl: { percent: 0, until: 0 },
     kaese: { percent: 0, until: 0 },
     brot: { percent: 0, until: 0 },
+    kuchen: { percent: 0, until: 0 },
     apfelessig: { percent: 0, until: 0 },
     gemuese: { percent: 0, until: 0 },
     tomate: { percent: 0, until: 0 },
     tomatensuppe: { percent: 0, until: 0 },
     gewuerze: { percent: 0, until: 0 },
+    kaffeebohnen: { percent: 0, until: 0 },
+    roestkaffee: { percent: 0, until: 0 },
+    fisch: { percent: 0, until: 0 },
+    raeucherfisch: { percent: 0, until: 0 },
+    trauben: { percent: 0, until: 0 },
+    wein: { percent: 0, until: 0 },
+    kakaobohnen: { percent: 0, until: 0 },
+    schokolade: { percent: 0, until: 0 },
   };
 }
 
 function zeroStaffRecord(): Record<StaffId, number> {
-  return { verkaeufer: 0, lagerist: 0, einkaeufer: 0 };
+  return { verkaeufer: 0, lagerist: 0, einkaeufer: 0, sicherheitsdienst: 0 };
 }
 
 function zeroProcessorRecord(): Record<ProcessorId, number> {
-  return { kelterei: 0, kaeserei: 0, backstube: 0, essigerei: 0, suppenkuche: 0 };
+  return {
+    kelterei: 0,
+    kaeserei: 0,
+    backstube: 0,
+    essigerei: 0,
+    suppenkuche: 0,
+    konditorei: 0,
+    roesterei: 0,
+    raeucherei: 0,
+    weinkellerei: 0,
+    schokoladenmanufaktur: 0,
+  };
 }
 
 function zeroSupplierRecord(): Record<SupplierId, number> {
-  return { grossmarkt: 0 };
+  return {
+    grossmarkt: 0,
+    muehle: 0,
+    kaffeehandel: 0,
+    fischhandel: 0,
+    weinhandel: 0,
+    kakaohandel: 0,
+  };
 }
 
 function zeroPausedProducerRecord(): Record<ProducerId, boolean> {
@@ -190,11 +247,23 @@ function zeroPausedProcessorRecord(): Record<ProcessorId, boolean> {
     backstube: false,
     essigerei: false,
     suppenkuche: false,
+    konditorei: false,
+    roesterei: false,
+    raeucherei: false,
+    weinkellerei: false,
+    schokoladenmanufaktur: false,
   };
 }
 
 function zeroPausedSupplierRecord(): Record<SupplierId, boolean> {
-  return { grossmarkt: false };
+  return {
+    grossmarkt: false,
+    muehle: false,
+    kaffeehandel: false,
+    fischhandel: false,
+    weinhandel: false,
+    kakaohandel: false,
+  };
 }
 
 function zeroBranchRecord(): Record<BranchId, number> {
@@ -226,15 +295,32 @@ function zeroAchievementRecord(): Record<AchievementId, boolean> {
     'erste-ernte': false,
     'erste-verkaeufe': false,
     'hundert-verkaeufe': false,
+    'tausend-verkaeufe': false,
+    'zehntausend-verkaeufe': false,
     dorfladen: false,
     stadtladen: false,
     handelskette: false,
     qualitaet: false,
+    sortimentsprofi: false,
+    hofimperium: false,
+    teamleitung: false,
+    filialist: false,
+    vertragspartner: false,
+    forschergeist: false,
+    umsatzprofi: false,
+    weltherrschaft: false,
   };
 }
 
 function zeroManagementRecord(): Record<ShopManagementId, number> {
-  return { service: 0, atmosphere: 0, area: 0, shelves: 0, cashRegister: 0 };
+  return {
+    service: 0,
+    atmosphere: 0,
+    area: 0,
+    shelves: 0,
+    cashRegister: 0,
+    alarmSystem: 0,
+  };
 }
 
 function zeroOrdersCompletedRecord(): Record<OrderId, number> {
@@ -294,6 +380,10 @@ export function emptySummary(seconds = 0): SimulationSummary {
     wagesPaid: 0,
     goodsProduced: zeroGoodsRecord(),
     goodsSold: zeroGoodsRecord(),
+    thefts: 0,
+    stolenMoney: 0,
+    stolenGoods: zeroGoodsRecord(),
+    theftEvents: [],
   };
 }
 
@@ -418,6 +508,10 @@ function progressValue(state: GameState, target: ProgressTarget): number {
       return Object.values(state.staff).reduce((total, level) => total + level, 0);
     case 'branchLevels':
       return Object.values(state.branches).reduce((total, level) => total + level, 0);
+    case 'contractDeliveries':
+      return Object.values(state.contracts).reduce((total, level) => total + level, 0);
+    case 'researchLevels':
+      return Object.values(state.research).reduce((total, level) => total + level, 0);
   }
 }
 
@@ -428,6 +522,21 @@ export function questProgress(state: GameState, questId: QuestId): number {
 
 export function achievementProgress(state: GameState, achievementId: AchievementId): number {
   const achievement = ACHIEVEMENT_BY_ID[achievementId];
+  if (achievementId === 'weltherrschaft') {
+    const otherAchievements = ACHIEVEMENTS.filter(
+      (entry) => entry.id !== 'weltherrschaft',
+    );
+    const claimedOthers = otherAchievements.filter(
+      (entry) => state.m6.claimedAchievements[entry.id],
+    ).length;
+    const upgradeShare =
+      progressValue(state, 'upgradeLevels') / (UPGRADES.length * MAX_UPGRADE_LEVEL);
+    return Math.min(
+      1,
+      claimedOthers / otherAchievements.length,
+      Math.max(0, upgradeShare),
+    );
+  }
   return Math.min(1, progressValue(state, achievement.target) / achievement.targetValue);
 }
 
@@ -769,6 +878,37 @@ export function managementDemandMultiplier(
 
 export function managementPriceMultiplier(state: GameState): number {
   return 1 + managementEffect(state, 'priceMultiplier');
+}
+
+// ---------------------------------------------------------------------------
+// Ladendiebe & Sicherheit
+// ---------------------------------------------------------------------------
+
+/** Ladendiebe und Sicherheitsmaßnahmen sind ab dem Stadtladen verfügbar. */
+export function theftUnlockedAt(stageLevel: number): boolean {
+  return stageLevel >= THEFT_UNLOCK_LEVEL;
+}
+
+export function isTheftUnlocked(state: GameState): boolean {
+  return theftUnlockedAt(getStage(state).level);
+}
+
+/** Diebstahlschutz (0..MAX_THEFT_PROTECTION) durch Sicherheitsdienst und Alarmanlage. */
+export function theftProtection(state: GameState): number {
+  return Math.min(
+    MAX_THEFT_PROTECTION,
+    Math.max(
+      0,
+      totalStaffEffect(state, 'theftProtection') +
+        managementEffect(state, 'theftProtection'),
+    ),
+  );
+}
+
+/** Wahrscheinlichkeit eines Diebstahls je Kontrolle (0, solange gesperrt). */
+export function theftChance(state: GameState): number {
+  if (!isTheftUnlocked(state)) return 0;
+  return THEFT_BASE_CHANCE * (1 - theftProtection(state));
 }
 
 export function shopManagementCost(
@@ -1410,6 +1550,7 @@ export function processorCost(state: GameState, processorId: ProcessorId): numbe
 export function upgradeCost(state: GameState, upgradeId: UpgradeId): number {
   const upgrade = UPGRADE_BY_ID[upgradeId];
   const level = state.upgrades[upgradeId] ?? 0;
+  if (level >= MAX_UPGRADE_LEVEL) return Number.POSITIVE_INFINITY;
   return upgrade.baseCost * upgrade.costGrowth ** level * costMultiplier(state);
 }
 
@@ -1744,6 +1885,80 @@ export function totalIncomePerSecond(
 }
 
 // ---------------------------------------------------------------------------
+// Ladendiebstähle (deterministisch aus der Spielzeit abgeleitet)
+// ---------------------------------------------------------------------------
+
+const THEFT_TIME_EPSILON = 1e-6;
+
+/** Deterministische Pseudozufallszahl in [0, 1) aus Kontrollindex und Salt. */
+function theftHashUnit(index: number, salt: number): number {
+  let hash = (Math.imul(index | 0, 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b)) >>> 0;
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x7feb352d) >>> 0;
+  hash ^= hash >>> 15;
+  hash = Math.imul(hash, 0x846ca68b) >>> 0;
+  hash ^= hash >>> 16;
+  return (hash >>> 0) / 0x1_0000_0000;
+}
+
+/**
+ * Würfelt eine einzelne Diebstahl-Kontrolle aus. Die Kontrolle ist allein vom
+ * Kontrollindex und der Spielzeit abhängig – damit sind Ticks und Offline-Zeit
+ * exakt identisch. `riskScale` senkt Wahrscheinlichkeit und Schaden zugleich.
+ */
+function rollTheft(
+  checkIndex: number,
+  at: number,
+  stageLevel: number,
+  protection: number,
+  stock: Record<GoodId, number>,
+  money: number,
+  grossRate: number,
+): TheftEvent | null {
+  if (stageLevel < THEFT_UNLOCK_LEVEL) return null;
+  const riskScale = 1 - Math.min(MAX_THEFT_PROTECTION, Math.max(0, protection));
+  const chance = THEFT_BASE_CHANCE * riskScale;
+  if (chance <= 0 || theftHashUnit(checkIndex, 1) >= chance) return null;
+
+  const makeStockEvent = (): TheftEvent | null => {
+    const candidates = GOODS.filter(
+      (good) =>
+        good.unlockLevel <= stageLevel &&
+        !good.processingOnly &&
+        (stock[good.id] ?? 0) > 0,
+    );
+    if (candidates.length === 0) return null;
+    const pickIndex = Math.min(
+      candidates.length - 1,
+      Math.floor(theftHashUnit(checkIndex, 3) * candidates.length),
+    );
+    const good = candidates[pickIndex];
+    const available = stock[good.id] ?? 0;
+    const share =
+      THEFT_STOCK_SHARE_MIN +
+      (THEFT_STOCK_SHARE_MAX - THEFT_STOCK_SHARE_MIN) * theftHashUnit(checkIndex, 4);
+    const quantity = available * share * riskScale;
+    if (!(quantity > 0)) return null;
+    return { at, kind: 'stock', goodId: good.id, quantity, money: 0 };
+  };
+
+  const makeCashEvent = (): TheftEvent | null => {
+    if (!(money > 0) || !(grossRate > 0)) return null;
+    const seconds =
+      THEFT_CASH_SECONDS_MIN +
+      (THEFT_CASH_SECONDS_MAX - THEFT_CASH_SECONDS_MIN) * theftHashUnit(checkIndex, 5);
+    const amount = Math.min(money, grossRate * seconds * riskScale);
+    if (!(amount > 0)) return null;
+    return { at, kind: 'cash', goodId: null, quantity: 0, money: amount };
+  };
+
+  const preferStock = theftHashUnit(checkIndex, 2) < 0.5;
+  return preferStock
+    ? (makeStockEvent() ?? makeCashEvent())
+    : (makeCashEvent() ?? makeStockEvent());
+}
+
+// ---------------------------------------------------------------------------
 // Zeitschritt / Offline-Fortschritt
 // ---------------------------------------------------------------------------
 
@@ -1777,6 +1992,7 @@ export function advance(
   const summary = emptySummary(seconds);
   const wagesShare = wageShare(previous);
   const netMultiplier = 1 - wagesShare;
+  const protection = theftProtection(previous);
 
   const stock: Record<GoodId, number> = { ...previous.stock };
   let money = previous.money;
@@ -1784,9 +2000,14 @@ export function advance(
   let totalSold = 0;
   let elapsed = 0;
   let remaining = seconds;
+  let nextTheftCheckIndex =
+    Math.floor(Math.max(0, previous.stats.playTime) / THEFT_CHECK_INTERVAL_SECONDS) + 1;
+  let lastTheftCheckAt = 0;
 
   while (remaining > 1e-9) {
     const playTime = previous.stats.playTime + elapsed;
+    const theftCheckAt = nextTheftCheckIndex * THEFT_CHECK_INTERVAL_SECONDS;
+    const timeToTheftCheck = Math.max(0, theftCheckAt - playTime);
     const stageLevel = stageLevelForEarned(totalEarned);
     const phaseId = getShopPhase(playTime).id;
     const timeToPhaseChange = getTimeUntilNextPhase(playTime);
@@ -1828,6 +2049,7 @@ export function advance(
       timeToStageChange,
       minTimeToEmpty,
       timeToFull,
+      timeToTheftCheck,
     );
     let discardOverflow = false;
     if (storageFull) {
@@ -1838,6 +2060,7 @@ export function advance(
         timeToEventChange,
         timeToStageChange,
         minTimeToEmpty,
+        timeToTheftCheck,
       );
       discardOverflow = true;
     }
@@ -1902,8 +2125,52 @@ export function advance(
 
     elapsed += dt;
     remaining -= dt;
+
+    // Diebstahl-Kontrolle genau am Intervallrand (alle 60 s Spielzeit).
+    // Sie wird aus demselben Zustand gewürfelt, egal ob in 100-ms-Ticks oder
+    // in einem großen Offline-Schritt simuliert wird.
+    if (timeToTheftCheck <= dt + THEFT_TIME_EPSILON) {
+      const checkStageLevel = stageLevelForEarned(totalEarned);
+      const event = rollTheft(
+        nextTheftCheckIndex,
+        theftCheckAt,
+        checkStageLevel,
+        protection,
+        stock,
+        money,
+        grossRate,
+      );
+      if (event) {
+        if (event.kind === 'stock' && event.goodId) {
+          const available = stock[event.goodId] ?? 0;
+          const stolen = Math.min(available, event.quantity);
+          if (stolen > 0) {
+            stock[event.goodId] = available - stolen;
+            event.quantity = stolen;
+            summary.stolenGoods[event.goodId] += stolen;
+            summary.thefts += 1;
+            summary.theftEvents.push(event);
+          }
+        } else if (event.kind === 'cash') {
+          const stolen = Math.min(money, event.money);
+          if (stolen > 0) {
+            money -= stolen;
+            event.money = stolen;
+            summary.stolenMoney += stolen;
+            summary.thefts += 1;
+            summary.theftEvents.push(event);
+          }
+        }
+      }
+      lastTheftCheckAt = Math.max(lastTheftCheckAt, theftCheckAt);
+      nextTheftCheckIndex += 1;
+    }
   }
 
+  const playTimeEnd = Math.max(
+    previous.stats.playTime + seconds,
+    lastTheftCheckAt,
+  );
   const state: GameState = {
     ...previous,
     money,
@@ -1911,12 +2178,12 @@ export function advance(
     stock,
     activeOrder:
       previous.activeOrder &&
-      previous.activeOrder.deadline > previous.stats.playTime + seconds
+      previous.activeOrder.deadline > playTimeEnd
         ? previous.activeOrder
         : null,
     stats: {
       ...previous.stats,
-      playTime: previous.stats.playTime + seconds,
+      playTime: playTimeEnd,
       totalSold: previous.stats.totalSold + totalSold,
     },
   };
@@ -2004,11 +2271,16 @@ export function buyProcessor(previous: GameState, processorId: ProcessorId): Gam
   };
 }
 
+export function isUpgradeMaxed(state: GameState, upgradeId: UpgradeId): boolean {
+  return (state.upgrades[upgradeId] ?? 0) >= MAX_UPGRADE_LEVEL;
+}
+
 export function canBuyUpgrade(state: GameState, upgradeId: UpgradeId): boolean {
-  return state.money >= upgradeCost(state, upgradeId);
+  return !isUpgradeMaxed(state, upgradeId) && state.money >= upgradeCost(state, upgradeId);
 }
 
 export function buyUpgrade(previous: GameState, upgradeId: UpgradeId): GameState {
+  if (isUpgradeMaxed(previous, upgradeId)) return previous;
   const cost = upgradeCost(previous, upgradeId);
   if (!Number.isFinite(cost) || previous.money < cost) return previous;
 

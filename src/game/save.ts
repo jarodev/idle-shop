@@ -3,6 +3,7 @@ import {
   BRANCHES,
   CONTRACTS,
   GOODS,
+  MAX_UPGRADE_LEVEL,
   OFFLINE_REPORT_THRESHOLD_SECONDS,
   ORDERS,
   PROCESSORS,
@@ -19,7 +20,7 @@ import { createInitialState, simulateOffline, type OfflineResult, type Simulatio
 import type { GameState, OrderId } from './types';
 
 export const SAVE_KEY = 'idle-shop.save';
-export const SAVE_SCHEMA_VERSION = 13;
+export const SAVE_SCHEMA_VERSION = 18;
 
 export interface SaveFile {
   schemaVersion: number;
@@ -159,7 +160,10 @@ export function sanitizeState(input: unknown): GameState | null {
 
   const upgrades = { ...initial.upgrades };
   for (const upgrade of UPGRADES) {
-    upgrades[upgrade.id] = readLevel(upgradesInput[upgrade.id], initial.upgrades[upgrade.id]);
+    upgrades[upgrade.id] = Math.min(
+      MAX_UPGRADE_LEVEL,
+      readLevel(upgradesInput[upgrade.id], initial.upgrades[upgrade.id]),
+    );
   }
 
   const staff = { ...initial.staff };
@@ -482,6 +486,136 @@ function migrateState(state: unknown, fromVersion: number): unknown {
     migrated = cleaned;
   }
 
+  if (fromVersion < 14) {
+    // v14: Zusätzliche Erfolge (Langzeitziele) kommen dazu. Bestehende Erfolge bleiben
+    // erhalten; fehlende Einträge werden mit false aufgefüllt.
+    const m6Input = isRecord(migrated.m6) ? migrated.m6 : {};
+    const claimedInput = isRecord(m6Input.claimedAchievements)
+      ? m6Input.claimedAchievements
+      : {};
+    const claimedAchievements: Record<string, unknown> = { ...claimedInput };
+    for (const achievement of ACHIEVEMENTS) {
+      if (typeof claimedAchievements[achievement.id] !== 'boolean') {
+        claimedAchievements[achievement.id] = false;
+      }
+    }
+    migrated = {
+      ...migrated,
+      m6: { ...m6Input, claimedAchievements },
+    };
+  }
+
+  if (fromVersion < 15) {
+    // v15: Neue Zulieferketten mit zusätzlichen Rohwaren, Veredelungswaren,
+    // Verarbeitungsbetrieben und Zulieferern kommen dazu. Bestehende Werte bleiben erhalten.
+    const stock: Record<string, unknown> = isRecord(migrated.stock) ? { ...migrated.stock } : {};
+    const quality: Record<string, unknown> = isRecord(migrated.quality)
+      ? { ...migrated.quality }
+      : {};
+    const discounts: Record<string, unknown> = isRecord(migrated.discounts)
+      ? { ...migrated.discounts }
+      : {};
+    for (const good of GOODS) {
+      if (typeof stock[good.id] !== 'number') stock[good.id] = 0;
+      if (typeof quality[good.id] !== 'number') quality[good.id] = 0;
+      if (!isRecord(discounts[good.id])) discounts[good.id] = { percent: 0, until: 0 };
+    }
+
+    const processors: Record<string, unknown> = isRecord(migrated.processors)
+      ? { ...migrated.processors }
+      : {};
+    const pausedProcessors: Record<string, unknown> = isRecord(migrated.pausedProcessors)
+      ? { ...migrated.pausedProcessors }
+      : {};
+    for (const processor of PROCESSORS) {
+      if (typeof processors[processor.id] !== 'number') processors[processor.id] = 0;
+      if (typeof pausedProcessors[processor.id] !== 'boolean') {
+        pausedProcessors[processor.id] = false;
+      }
+    }
+
+    const suppliers: Record<string, unknown> = isRecord(migrated.suppliers)
+      ? { ...migrated.suppliers }
+      : {};
+    const pausedSuppliers: Record<string, unknown> = isRecord(migrated.pausedSuppliers)
+      ? { ...migrated.pausedSuppliers }
+      : {};
+    for (const supplier of SUPPLIERS) {
+      if (typeof suppliers[supplier.id] !== 'number') suppliers[supplier.id] = 0;
+      if (typeof pausedSuppliers[supplier.id] !== 'boolean') {
+        pausedSuppliers[supplier.id] = false;
+      }
+    }
+
+    migrated = {
+      ...migrated,
+      stock,
+      quality,
+      discounts,
+      processors,
+      pausedProcessors,
+      suppliers,
+      pausedSuppliers,
+    };
+  }
+
+  if (fromVersion < 16) {
+    // v16: Sicherheitsdienst (Teamrolle) und Alarmanlage (Ladenausbau) kommen dazu.
+    // Bestehende Mitarbeiter und Ausbauten bleiben erhalten.
+    const staffInput = isRecord(migrated.staff) ? migrated.staff : {};
+    const managementInput = isRecord(migrated.management) ? migrated.management : {};
+    migrated = {
+      ...migrated,
+      staff: { ...staffInput, sicherheitsdienst: staffInput.sicherheitsdienst ?? 0 },
+      management: { ...managementInput, alarmSystem: managementInput.alarmSystem ?? 0 },
+    };
+  }
+
+  if (fromVersion < 17) {
+    // v17: Weltherrschaft-Erfolg kommt dazu; Ausbaustufen werden auf die Maximalstufe begrenzt.
+    const m6Input = isRecord(migrated.m6) ? migrated.m6 : {};
+    const claimedInput = isRecord(m6Input.claimedAchievements)
+      ? m6Input.claimedAchievements
+      : {};
+    const claimedAchievements: Record<string, unknown> = {
+      ...claimedInput,
+      weltherrschaft:
+        typeof claimedInput.weltherrschaft === 'boolean'
+          ? claimedInput.weltherrschaft
+          : false,
+    };
+    const upgradesInput = isRecord(migrated.upgrades) ? migrated.upgrades : {};
+    const upgrades: Record<string, unknown> = { ...upgradesInput };
+    for (const upgrade of UPGRADES) {
+      const value = upgrades[upgrade.id];
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        upgrades[upgrade.id] = Math.min(MAX_UPGRADE_LEVEL, Math.max(0, Math.floor(value)));
+      }
+    }
+    migrated = {
+      ...migrated,
+      upgrades,
+      m6: { ...m6Input, claimedAchievements },
+    };
+  }
+
+  if (fromVersion < 18) {
+    // v18: Die Ausbaugrenze wird von 30 auf 20 Stufen gesenkt; bestehende Ausbauten
+    // werden auf die neue Maximalstufe begrenzt.
+    const upgradesInput = isRecord(migrated.upgrades) ? migrated.upgrades : {};
+    const upgrades: Record<string, unknown> = { ...upgradesInput };
+    for (const upgrade of UPGRADES) {
+      const value = upgrades[upgrade.id];
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        upgrades[upgrade.id] = Math.min(MAX_UPGRADE_LEVEL, Math.max(0, Math.floor(value)));
+      }
+    }
+    migrated = {
+      ...migrated,
+      upgrades,
+    };
+  }
+
   return migrated;
 }
 
@@ -519,7 +653,7 @@ export function parseSave(raw: string, now = Date.now()): { state: GameState; sa
 }
 
 function summaryHasActivity(summary: SimulationSummary): boolean {
-  if (summary.moneyEarned > 0) return true;
+  if (summary.moneyEarned > 0 || summary.thefts > 0) return true;
   for (const good of GOODS) {
     if ((summary.goodsProduced[good.id] ?? 0) > 0) return true;
     if ((summary.goodsSold[good.id] ?? 0) > 0) return true;

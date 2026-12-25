@@ -10,6 +10,7 @@ import {
   staffUnlockedAt,
   suppliersUnlockedAt,
   shopManagementUnlockedAt,
+  theftUnlockedAt,
 } from '../../game/engine';
 import type { StageDefinition } from '../../game/types';
 
@@ -98,6 +99,11 @@ export function StageUpToast({ stage, onClose }: StageUpToastProps) {
           <span className="toast__unlocks">
             Neue Forschung:{' '}
             {research.map((entry) => `${entry.icon} ${entry.name}`).join(' · ')}
+          </span>
+        )}
+        {theftUnlockedAt(stage.level) && (
+          <span className="toast__unlocks">
+            Achtung Ladendiebe: Sicherheitsdienst und Alarmanlage schützen jetzt deinen Laden.
           </span>
         )}
       </div>

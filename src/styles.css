@@ -1467,6 +1467,38 @@ p {
   outline-offset: 2px;
 }
 
+.toast--theft {
+  top: auto;
+  right: 18px;
+  bottom: 18px;
+  border-color: #e5b2a3;
+  background: #fff5f1;
+  box-shadow: 0 20px 40px -18px rgba(70, 25, 10, 0.45);
+}
+
+.toast--theft .toast__eyebrow {
+  color: #a63b24;
+}
+
+.toast--theft .toast__title {
+  color: #7c2a1a;
+}
+
+.toast--theft .toast__unlocks {
+  color: #8a5410;
+}
+
+.offline-thefts {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.offline-thefts .offline-summary__detail {
+  margin-top: 0;
+  color: #8a3a26;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -1751,6 +1783,11 @@ p {
     bottom: 14px;
     left: 14px;
     width: auto;
+  }
+
+  .toast--theft {
+    top: 14px;
+    bottom: auto;
   }
 }
 

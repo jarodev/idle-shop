@@ -40,3 +40,6 @@ Vor jedem Abschluss müssen `typecheck`, `lint`, `test` und `build` grün sein.
 - Spielidee und offene Designfragen: `docs/KONZEPT.md`.
 - Technische Details und Erweiterungsanleitungen: `docs/ARCHITEKTUR.md`.
 - Pro Feature: Design absprechen → Engine + Tests → UI → Browser-Check → Doku/Roadmap pflegen.
+- Der Speedrun bis zu allen Errungenschaften darf sich durch neue Inhalte verlängern; das
+  Richtziel von 2–2,5 Stunden für den bisherigen Umfang ist keine Obergrenze und kein Grund,
+  neue Features abzuschwächen.

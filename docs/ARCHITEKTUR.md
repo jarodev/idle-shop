@@ -49,7 +49,7 @@
 | `src/game/save.ts` | `serializeSave`, `parseSave`, `sanitizeState`, Speicherfunktionen |
 | `src/game/format.ts` | `formatNumber`, `formatMoney`, `formatDuration` … (deutsches Format) |
 | `src/ui/useGame.ts` | Laden beim Start, Tick-Schleife, Autosave, Aktionen für React |
-| `src/ui/components/` | `TopBar`, `ShopPanel`, `ProducersPanel`, `ProcessorsPanel`, `TeamPanel`, `UpgradesPanel`, `JourneyPanel`, `CustomerPanel`, `StageUpToast`, `OfflineModal` |
+| `src/ui/components/` | `TopBar`, `ShopPanel`, `ProducersPanel`, `ProcessorsPanel`, `TeamPanel`, `ManagementPanel`, `UpgradesPanel`, `JourneyPanel`, `CustomerPanel`, `StageUpToast`, `TheftToast`, `OfflineModal` |
 | `src/App.tsx` | Layout und Verdrahtung |
 | `src/styles.css` | Komplettes Styling inkl. Responsive und `prefers-reduced-motion` |
 
@@ -171,10 +171,14 @@ Ausgangsmenge der Veredelung. Die Gleichungen und die Tick-/Offline-Konsistenz s
   begrenzt), `processedOutputRate`/`supplyRate` die laufende Erzeugung einer Ware.
 - `processorCost`, `canBuyProcessor` und `buyProcessor` behandeln Bau und Ausbau; der
   Einkäufer-Rabatt wirkt über `costMultiplier`.
-- `getreide` ist mit `processingOnly` markiert und erscheint im Laden als „Nur Veredelung“.
+- `getreide`, `mehl`, `kaffeebohnen`, `fisch`, `trauben` und `kakaobohnen` sind mit
+  `processingOnly` markiert und erscheinen im Laden als „Nur Veredelung“.
 - `SUPPLIERS` liefert Waren ohne eigenen Erzeuger. `supplierRate` wird in
   `rawProductionRate` als laufender Zufluss berücksichtigt; `supplierOnly` kennzeichnet
-  solche Waren, damit sie nicht fälschlich als Hofproduktion erscheinen.
+  solche Waren, damit sie nicht fälschlich als Hofproduktion erscheinen. Zulieferer können
+  eigenständige Verkaufswaren (z. B. Gewürze) oder Rohwaren für eine Veredelungskette
+  liefern (`muehle` → `mehl` → `konditorei` → `kuchen`, `kaffeehandel` → `roestkaffee`,
+  `fischhandel` → `raeucherfisch`, `weinhandel` → `wein`, `kakaohandel` → `schokolade`).
 - `toggleProducerPause`, `toggleProcessorPause` und `toggleSupplierPause` wechseln
   die Pause einzelner Produktionswege. Pausierte Einheiten liefern 0, behalten aber
   ihre Stufe und können jederzeit wieder gestartet werden.
@@ -229,9 +233,19 @@ Ausgangsmenge der Veredelung. Die Gleichungen und die Tick-/Offline-Konsistenz s
 
 - `QUESTS`, `ACHIEVEMENTS` und `TUTORIAL_STEPS` stehen datengetrieben in `content.ts`.
 - `questProgress`, `achievementProgress` und `tutorialStep` berechnen Fortschritt aus
-  `GameState` und geben Werte zwischen 0 und 1 zurück.
-- `claimQuest` und `claimAchievement` prüfen Erfüllung, schreiben nur einmal eine
-  Belohnung gut und verändern den Zustand unveränderlich.
+  `GameState` und geben Werte zwischen 0 und 1 zurück. `ProgressTarget` umfasst `clicks`,
+  `totalSold`, `totalEarned`, `producerLevels`, `upgradeLevels`, `qualityLevels`,
+  `staffLevels`, `branchLevels`, `contractDeliveries` und `researchLevels`.
+- `ACHIEVEMENTS` enthält 17 Ziele von der ersten Ernte bis zu 25 Mio. € Gesamtumsatz sowie
+  **Weltherrschaft** (1 Mio. € Belohnung); `claimQuest` und `claimAchievement` prüfen
+  Erfüllung, schreiben nur einmal eine Belohnung gut und verändern den Zustand
+  unveränderlich. `achievementProgress` hat für `weltherrschaft` eine Sonderlogik: Der
+  Fortschritt ist `min(Anteil beanspruchter anderer Erfolge, Ausbaustufen / (Ausbauten ×
+  MAX_UPGRADE_LEVEL))` und erreicht 1 erst, wenn alle anderen Erfolge beansprucht und alle
+  Ausbauten auf Stufe 20 sind.
+- Ausbauten sind auf `MAX_UPGRADE_LEVEL = 20` begrenzt (`content.ts`). `upgradeCost` liefert
+  auf Maximalstufe `Infinity`; `isUpgradeMaxed`, `canBuyUpgrade` und `buyUpgrade` blockieren
+  weitere Käufe. `UpgradesPanel` zeigt „Stufe x / 20“ und „Maximalstufe erreicht“.
 - `M6Panel` zeigt Tutorial, Quests, Erfolge und Präsentationseinstellungen.
 - `presentationAudio` erzeugt Soundeffekte und eine kleine Ambient-Melodie über Web Audio.
   Sound und Musik sind getrennt abschaltbar. Grafik/Sprites werden über
@@ -288,14 +302,19 @@ Freigeschaltet     = Stufe ≥ unlockLevel (Ware, Betrieb, Teamrolle, Kundentyp)
 - `advance` überspringt gesperrte Waren (weder Produktion noch Verkauf), `productionRate`,
   `incomeRate` und `producerOutput` liefern für gesperrte Waren 0.
 - `buyProducer` verweigert Käufe gesperrter Erzeuger und gibt den Zustand unverändert zurück.
-- Verarbeitungsbetriebe haben ein `unlockLevel` (Kelterei ab Wochenmarkt, Käserei und
-  Backstube ab Dorfladen); `isProcessorUnlocked` und `processorsUnlockedAt(level)` steuern
-  Freischaltung und Anzeige. Ein Betrieb läuft nur, wenn zusätzlich seine Rohware frei ist.
+- Verarbeitungsbetriebe haben ein `unlockLevel` (Kelterei ab Wochenmarkt; Käserei,
+  Backstube und Konditorei ab Dorfladen; Essigerei, Suppenküche und Rösterei ab Stadtladen;
+  Räucherei und Weinkellerei ab Handelskette; Schokoladenmanufaktur ab Handelskonzern);
+  `isProcessorUnlocked` und `processorsUnlockedAt(level)` steuern Freischaltung und Anzeige.
+  Ein Betrieb läuft nur, wenn zusätzlich seine Rohware frei ist.
 - Qualitätsstufen (Standard/Fein/Premium) werden ab Dorfladen für verkäufliche Waren freigeschaltet;
   `isQualityUnlocked`, `qualityLevel`, `qualityTier`, `qualityCost` und `buyQuality` steuern sie.
   Qualitätsstufen beeinflussen Preis und Nachfrage der Waren.
-- Personalrollen haben ein `unlockLevel` (alle ab Dorfladen); `isStaffUnlocked` und
-  `staffUnlockedAt(level)` steuern Freischaltung und Anzeige.
+- Personalrollen haben ein `unlockLevel` (Verkäufer, Lagerist und Einkäufer ab Dorfladen;
+  Sicherheitsdienst ab Stadtladen); `isStaffUnlocked` und `staffUnlockedAt(level)` steuern
+  Freischaltung und Anzeige.
+- Ladenausbauten (`SHOP_MANAGEMENT`) haben ein `unlockLevel`; die Alarmanlage ist ab
+  Stadtladen verfügbar.
 - Kundentypen haben ein `unlockLevel`; `isCustomerTypeUnlocked` und
   `customersUnlockedAt(level)` steuern, wer mitspielt.
 - `goodsUnlockedAt(level)`, `processorsUnlockedAt(level)`, `staffUnlockedAt(level)` und
@@ -329,9 +348,10 @@ werden in `totalUpgradeEffect`/`totalStaffEffect`, in den Formeln und in der UI 
 1. `elapsed` auf ≥ 0 und endliche Zahl bereinigen (sonst 0).
 2. `applied = min(elapsed, OFFLINE_CAP_SECONDS)` (8 Stunden).
 3. `advance(state, applied)` liefert neuen Zustand + Zusammenfassung
-   (`moneyEarned` netto, `wagesPaid`, `goodsProduced` inkl. Veredelung, `goodsSold` je Ware);
-   Löhne, Ladenphasen, vorrangige Verarbeitung und Qualitätsstufen (Preis-/Nachfragefaktor)
-   laufen dabei genauso wie im laufenden Tick.
+   (`moneyEarned` netto, `wagesPaid`, `goodsProduced` inkl. Veredelung, `goodsSold` je Ware,
+   `thefts`, `stolenMoney`, `stolenGoods`, `theftEvents`); Löhne, Ladenphasen, vorrangige
+   Verarbeitung, Qualitätsstufen (Preis-/Nachfragefaktor) und Diebstähle laufen dabei genauso
+   wie im laufenden Tick.
 4. `capped = elapsed > applied`.
 
 Beim Laden gilt `elapsed = max(0, (now − savedAt) / 1000)`. Eine „Willkommen zurück“-Meldung
@@ -344,7 +364,7 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ```json
 {
-  "schemaVersion": 13,
+  "schemaVersion": 16,
   "savedAt": 1797927914370,
   "state": {
     "money": 12.5,
@@ -358,12 +378,12 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
       "apfelbaum": 1, "acker": 0, "huehnerstall": 0, "bienenstock": 0,
       "milchkuh": 0, "getreidefeld": 0, "gemuesegarten": 0
     },
-    "processors": { "kelterei": 0, "kaeserei": 0, "backstube": 0, "essigerei": 0 },
+    "processors": { "kelterei": 0, "kaeserei": 0, "backstube": 0, "essigerei": 0, "konditorei": 0, "roesterei": 0 },
     "upgrades": { "verkaufstheke": 0, "preisschild": 0, "erntekorb": 0, "lagerhalle": 0 },
-    "staff": { "verkaeufer": 0, "lagerist": 0, "einkaeufer": 0 },
-    "suppliers": { "grossmarkt": 0 },
+    "staff": { "verkaeufer": 0, "lagerist": 0, "einkaeufer": 0, "sicherheitsdienst": 0 },
+    "suppliers": { "grossmarkt": 0, "muehle": 0, "kaffeehandel": 0, "fischhandel": 0, "weinhandel": 0, "kakaohandel": 0 },
     "management": {
-      "service": 0, "atmosphere": 0, "area": 0, "shelves": 0, "cashRegister": 0
+      "service": 0, "atmosphere": 0, "area": 0, "shelves": 0, "cashRegister": 0, "alarmSystem": 0
     },
     "campaignUntil": 0,
     "activeOrder": null,
@@ -392,14 +412,17 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ### Schema-Migration
 
-Aktuell ist `SAVE_SCHEMA_VERSION = 13`. `migrateState` ergänzt schrittweise das Personal-Feld
+Aktuell ist `SAVE_SCHEMA_VERSION = 18`. `migrateState` ergänzt schrittweise das Personal-Feld
 (`staff`, v1 → v2), die Verarbeitungsbetriebe (`processors`, v2 → v3) und die
 Qualitätsstufen (`quality`, v3 → v4), Apfelessig/Essigerei (v4 → v5) und die Lagerhalle
 (v5 → v6), die Konzernfelder (v6 → v7), Ladenmanagement/Aufträge (v7 → v8),
 Zulieferer (v8 → v9), Warenrabatte (v9 → v10), Produktionspausen (v10 → v11),
-M6-Quests/Erfolge/Einstellungen (v11 → v12) sowie das Entfernen von Filiallager und
-Handelsrouten (v12 → v13)
-mit Startwerten; danach füllt `sanitizeState` alle
+M6-Quests/Erfolge/Einstellungen (v11 → v12), das Entfernen von Filiallager und
+Handelsrouten (v12 → v13), die zusätzlichen Erfolge (v13 → v14) sowie die neuen
+Zulieferketten (v14 → v15; neue Waren, Betriebe und Zulieferer), Sicherheitsdienst und
+Alarmanlage (v15 → v16), den Erfolg „Weltherrschaft“ und die Ausbaugrenze (v16 → v17;
+begrenzt bestehende Ausbaustufen) sowie die Absenkung der Ausbaugrenze von 30 auf 20
+(v17 → v18; begrenzt bestehende Ausbaustufen erneut) mit Startwerten; danach füllt `sanitizeState` alle
 fehlenden Einzelwerte (Waren, Erzeuger, Betriebe, Qualitätsstufen, Ausbauten, Mitarbeiter,
 Filialen, Verträge, Forschung, Neugründung, Quests, Erfolge und Einstellungen)
 auf. Für künftige Versionen:

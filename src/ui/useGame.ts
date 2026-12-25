@@ -47,6 +47,7 @@ import type {
   SupplierId,
   StageDefinition,
   ShopManagementId,
+  TheftEvent,
   UpgradeId,
 } from '../game/types';
 
@@ -62,6 +63,8 @@ interface UiState {
   game: GameState;
   /** Ausbaustufe, die gerade neu erreicht wurde (für die Aufstiegs-Meldung). */
   stageUp: StageDefinition | null;
+  /** Offene Diebstahlmeldungen aus der laufenden Simulation. */
+  theftToasts: TheftEvent[];
 }
 
 type UiAction =
@@ -86,6 +89,7 @@ type UiAction =
   | { type: 'buyResearch'; researchId: ResearchId }
   | { type: 'prestige' }
   | { type: 'dismissStageUp' }
+  | { type: 'dismissTheftToast' }
   | { type: 'claimQuest'; questId: QuestId }
   | { type: 'claimAchievement'; achievementId: AchievementId }
   | { type: 'dismissTutorial' }
@@ -96,10 +100,14 @@ type UiAction =
 function uiReducer(ui: UiState, action: UiAction): UiState {
   switch (action.type) {
     case 'tick': {
-      const game = advance(ui.game, action.seconds).state;
+      const { state: game, summary } = advance(ui.game, action.seconds);
       const reached = getStage(game);
       const stageUp = reached.level > getStage(ui.game).level ? reached : ui.stageUp;
-      return { game, stageUp };
+      const theftToasts =
+        summary.theftEvents.length > 0
+          ? [...ui.theftToasts, ...summary.theftEvents]
+          : ui.theftToasts;
+      return { game, stageUp, theftToasts };
     }
     case 'harvest':
       return { ...ui, game: harvest(ui.game) };
@@ -144,6 +152,10 @@ function uiReducer(ui: UiState, action: UiAction): UiState {
       return { ...ui, game: prestigeReset(ui.game) };
     case 'dismissStageUp':
       return ui.stageUp ? { ...ui, stageUp: null } : ui;
+    case 'dismissTheftToast':
+      return ui.theftToasts.length > 0
+        ? { ...ui, theftToasts: ui.theftToasts.slice(1) }
+        : ui;
     case 'claimQuest':
       return { ...ui, game: claimQuest(ui.game, action.questId) };
     case 'claimAchievement':
@@ -156,9 +168,9 @@ function uiReducer(ui: UiState, action: UiAction): UiState {
         game: setM6Setting(ui.game, action.setting, action.enabled),
       };
     case 'load':
-      return { game: action.game, stageUp: null };
+      return { game: action.game, stageUp: null, theftToasts: [] };
     case 'reset':
-      return { game: action.game, stageUp: null };
+      return { game: action.game, stageUp: null, theftToasts: [] };
   }
 }
 
@@ -179,7 +191,11 @@ export function useGame() {
   const [ui, dispatch] = useReducer(
     uiReducer,
     boot,
-    (initial: BootState): UiState => ({ game: initial.state, stageUp: null }),
+    (initial: BootState): UiState => ({
+      game: initial.state,
+      stageUp: null,
+      theftToasts: [],
+    }),
   );
   const state = ui.game;
   const [offlineReport, setOfflineReport] = useState<OfflineResult | null>(boot.offline);
@@ -360,6 +376,10 @@ export function useGame() {
     dispatch({ type: 'dismissStageUp' });
   }, []);
 
+  const dismissTheftToast = useCallback(() => {
+    dispatch({ type: 'dismissTheftToast' });
+  }, []);
+
   const resetGame = useCallback(() => {
     clearGame();
     const fresh = createInitialState();
@@ -398,6 +418,7 @@ export function useGame() {
   return {
     state,
     stageUp: ui.stageUp,
+    theftToast: ui.theftToasts[0] ?? null,
     offlineReport,
     lastSavedAt,
     saveFailed,
@@ -430,5 +451,6 @@ export function useGame() {
     saveNow: persist,
     dismissOfflineReport,
     dismissStageUp,
+    dismissTheftToast,
   };
 }

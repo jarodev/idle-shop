@@ -48,17 +48,23 @@ Danach im Browser die angezeigte Adresse öffnen (standardmäßig <http://localh
 - **Freischaltungen über Ausbaustufen:** Honig, Apfelsaft und Kelterei ab Wochenmarkt;
   Milch, Getreide, Käse, Brot, Käserei, Backstube und Team ab Dorfladen; Gemüse ab
   Stadtladen – gesperrte Inhalte werden mit Hinweis angezeigt.
-- **Drei Ausbauten** (Verkaufstheke, Preisschild, Erntekorb) mit dauerhaften Boni.
-- **Team ab Dorfladen:** Verkäufer (mehr Nachfrage), Lagerist (mehr Produktion und
+- **Vier Ausbauten** (Verkaufstheke, Preisschild, Erntekorb, Lagerhalle) mit dauerhaften
+  Boni, jeweils bis zur Maximalstufe 20 ausbaubar.
+- **Team ab 🏪 Dorfladen:** Verkäufer (mehr Nachfrage), Lagerist (mehr Produktion und
   Veredelung) und Einkäufer (Rabatt auf Anschaffungskosten) verstärken dauerhaft dein
-  Geschäft. Der Lohn wird als Umsatzbeteiligung abgezogen (gedeckelt bei 70 %).
+  Geschäft. Der Lohn wird als Umsatzbeteiligung abgezogen (gedeckelt bei 70 %). Ab 🏙️
+  Stadtladen schützt der **Sicherheitsdienst** zusätzlich vor Ladendieben.
+- **Ladendiebe & Sicherheit ab 🏙️ Stadtladen:** Alle 60 Sekunden Spielzeit versuchen Diebe,
+  Lagerware oder Kassenumsatz zu stehlen – sichtbar als Live-Meldung. Die **Alarmanlage**
+  (Ladenausbau) und der Sicherheitsdienst senken Risiko und Schaden; der Offline-Bericht
+  zeigt Diebstähle an.
 - **Kundentypen mit Vorlieben & Stoßzeiten:** Stammkunden, Marktbesucher, Genießer und
   Stadtkunden kaufen unterschiedliche Waren; im 120-Sekunden-Zyklus wechseln ruhiger
   Vormittag, Mittagsandrang und Feierabend-Andrang mit Stoßzeiten (×1,5).
 - **Aktives Ernten** per Klick als Starthilfe und Beschleuniger.
 - **Sechs Ausbaustufen** vom Hofladen bis zum Handelskonzern (über den Gesamtumsatz), inklusive
   Aufstiegs-Meldung mit neu freigeschalteten Waren, Betrieben, Kunden und Teamrollen.
-- **Automatisches Speichern** im Browser (`localStorage`, Schema-Version 4 mit Migration),
+- **Automatisches Speichern** im Browser (`localStorage`, Schema-Version 18 mit Migration),
   inklusive „Neu starten“.
 - **Offline-Fortschritt** von bis zu 8 Stunden mit „Willkommen zurück“-Zusammenfassung
   (inklusive Umsatz und abgezogener Löhne).

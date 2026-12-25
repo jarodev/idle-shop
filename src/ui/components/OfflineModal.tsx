@@ -22,6 +22,13 @@ export function OfflineModal({ report, onClose }: OfflineModalProps) {
     (good) =>
       (summary.goodsProduced[good.id] ?? 0) > 0 || (summary.goodsSold[good.id] ?? 0) > 0,
   );
+  const stolenGoods = GOODS.filter(
+    (good) => (summary.stolenGoods[good.id] ?? 0) > 0,
+  );
+  const stolenGoodsTotal = stolenGoods.reduce(
+    (total, good) => total + (summary.stolenGoods[good.id] ?? 0),
+    0,
+  );
 
   return (
     <div className="modal-backdrop">
@@ -73,6 +80,33 @@ export function OfflineModal({ report, onClose }: OfflineModalProps) {
                 </li>
               ))}
             </ul>
+          )}
+
+          {summary.thefts > 0 && (
+            <div className="offline-thefts">
+              <p className="offline-summary__detail">
+                Ladendiebe: {summary.thefts}{' '}
+                {summary.thefts === 1 ? 'Diebstahl' : 'Diebstähle'} ·{' '}
+                {formatMoney(summary.stolenMoney)} aus der Kasse gestohlen
+                {stolenGoodsTotal > 0
+                  ? ` · ${formatNumber(stolenGoodsTotal)} Ware aus dem Lager entwendet`
+                  : ''}
+              </p>
+              {stolenGoods.length > 0 && (
+                <ul className="offline-goods">
+                  {stolenGoods.map((good) => (
+                    <li key={good.id}>
+                      <span>
+                        {good.icon} {good.name}
+                      </span>
+                      <span>
+                        -{formatNumber(summary.stolenGoods[good.id] ?? 0)} gestohlen
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
 

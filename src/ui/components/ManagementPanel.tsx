@@ -1,4 +1,4 @@
-import { ORDERS, SHOP_MANAGEMENT } from '../../game/content';
+import { ORDERS, SHOP_MANAGEMENT, STAGES } from '../../game/content';
 import {
   canAcceptOrder,
   canCompleteOrder,
@@ -10,11 +10,18 @@ import {
   getTimeUntilNextManagementEvent,
   isOrderUnlocked,
   isShopManagementUnlocked,
+  isTheftUnlocked,
   orderAmount,
   orderReward,
   shopManagementCost,
+  theftProtection,
 } from '../../game/engine';
-import { formatDuration, formatMoney, formatNumber } from '../../game/format';
+import {
+  formatDuration,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+} from '../../game/format';
 import type {
   GameState,
   OrderId,
@@ -70,6 +77,12 @@ export function ManagementPanel({
             label="Laden-Event"
             value={event ? event.name : 'Normaler Betrieb'}
           />
+          {isTheftUnlocked(state) && (
+            <PanelSummaryItem
+              label="Diebstahlschutz"
+              value={formatPercent(theftProtection(state))}
+            />
+          )}
         </>
       }
       headerExtra={
@@ -95,6 +108,7 @@ export function ManagementPanel({
           const level = state.management[entry.id] ?? 0;
           const unlocked = isShopManagementUnlocked(state, entry.id);
           const affordable = canBuyShopManagement(state, entry.id);
+          const requiredStage = STAGES.find((stage) => stage.level === entry.unlockLevel);
           return (
             <article
               key={entry.id}
@@ -108,13 +122,24 @@ export function ManagementPanel({
                 </div>
               </div>
               <p className="card__text">{entry.description}</p>
+              {entry.effect === 'theftProtection' && (
+                <p className="card__bonus">
+                  Aktueller Diebstahlschutz: {formatPercent(theftProtection(state))}
+                </p>
+              )}
               <button
                 type="button"
                 className="buy-button"
                 disabled={!unlocked || !affordable}
                 onClick={() => onBuy(entry.id)}
               >
-                <span>{unlocked ? 'Ausbauen' : 'Ab Dorfladen'}</span>
+                <span>
+                  {unlocked
+                    ? 'Ausbauen'
+                    : requiredStage
+                      ? `Ab ${requiredStage.name}`
+                      : 'Gesperrt'}
+                </span>
                 <strong>{formatMoney(shopManagementCost(state, entry.id))}</strong>
               </button>
             </article>

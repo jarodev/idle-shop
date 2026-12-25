@@ -1,4 +1,4 @@
-import { SUPPLIERS } from '../../game/content';
+import { GOOD_BY_ID, SUPPLIERS } from '../../game/content';
 import {
   canBuySupplier,
   isSupplierUnlocked,
@@ -42,6 +42,7 @@ export function SuppliersPanel({ state, onBuy, onTogglePause }: SuppliersPanelPr
           const level = state.suppliers[supplier.id] ?? 0;
           const unlocked = isSupplierUnlocked(state, supplier.id);
           const affordable = canBuySupplier(state, supplier.id);
+          const good = GOOD_BY_ID[supplier.goodId];
           return (
             <article
               key={supplier.id}
@@ -67,7 +68,7 @@ export function SuppliersPanel({ state, onBuy, onTogglePause }: SuppliersPanelPr
                 </button>
               )}
               <p className="card__bonus">
-                Lieferung: {formatNumber(supplier.baseRate)} Ware/s je Stufe
+                Ware: {good.icon} {good.name} · {formatNumber(supplier.baseRate)}/s je Stufe
               </p>
               <button
                 type="button"

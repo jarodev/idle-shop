@@ -78,7 +78,11 @@ Ziel: Aus dem Automatikverkauf wird echtes Ladenmanagement.
 - [x] Ladenausbau (Fläche, Regale, Kasse) mit sichtbarem Fortschritt
 - [x] Warenrabatte mit frei wählbarer Stärke und Dauer; Nachfrage steigt bis ×2 bei 75 % Rabatt
 - [x] Produktionspause für Erzeuger, Verarbeitungsbetriebe und Zulieferer
-- [x] Save-Schema v10 mit Migrationen für Ladenmanagement, Aufträge und Warenrabatte
+- [x] Ladendiebe ab Stadtladen: zufällige Diebstähle aus Lager oder Kasse alle 60 s Spielzeit,
+      sichtbare Live-Meldungen, Sicherheitsdienst (Teamrolle) und Alarmanlage (Ladenausbau)
+      als Schutz; Offline-Bericht weist Diebstähle aus
+- [x] Save-Schema v10 mit Migrationen für Ladenmanagement, Aufträge und Warenrabatte; auf v16
+      erweitert (Sicherheitsdienst, Alarmanlage)
 
 ## M4 – Hofausbau & Veredelung 🔜
 
@@ -104,7 +108,11 @@ Ziel: Die Produktionsseite wächst mit – vom Rohprodukt zum veredelten Hofprod
 - [x] Spezialitäten mit höheren Preisen: Tomatensuppe und Gewürze
 - [x] Zulieferer/Großeinkauf: Großmarkt liefert Gewürze
 - [x] Veredelungsketten: Apfelsaft → Apfelessig über die Essigerei
-- [x] Save-Schema v9 mit Migration für Zulieferer
+- [x] Weitere Zulieferketten: Mühle → Konditorei (Kuchen), Kaffeehandel → Rösterei
+      (Röstkaffee), Fischhandel → Räucherei (Räucherfisch), Weinhandel → Weinkellerei (Wein)
+      und Kakaohandel → Schokoladenmanufaktur (Schokolade)
+- [x] Save-Schema v9 mit Migration für Zulieferer; auf v15 erweitert (neue Waren, Betriebe,
+      Zulieferer)
 
 ## M5 – Filialen & Handelskonzern ✅
 
@@ -143,12 +151,18 @@ Die folgenden Bausteine sind bewusst als Erweiterungen definiert und noch nicht 
 
 ## M6 – Politur & Langzeitmotivation 🔜
 
-- [x] Erfolge und Quests/Einstiegshilfe (Tutorial-Schritte)
+- [x] Erfolge und Quests/Einstiegshilfe (Tutorial-Schritte); 17 Erfolge inkl. Verkaufszahlen,
+      Sortimentsqualität, Hofausbau, Team, Filiale, Liefervertrag, Forschung, 25 Mio. € Umsatz
+      und „Weltherrschaft“ (alle anderen Erfolge beansprucht + alle Ausbauten auf Stufe 20)
+- [x] Ausbaugrenze: Verkaufstheke, Preisschild, Erntekorb und Lagerhalle jeweils maximal Stufe 20
+      (Save-Schema v18; zuvor Stufe 30 in v17)
+- [x] Balancing-Pass: Basispreise, Vertragsvergütungen, Filial- und Forschungskosten angepasst;
+      Speedrun bis zu allen Erfolgen ca. 2–2,5 Stunden (Save-Schema v15)
 - [x] Grafik/Sprites und Sound/Musik (optional, abschaltbar)
 - [ ] Barrierefreiheit: Tastaturbedienung, reduzierte Bewegung, Kontraste
 - [ ] Mobile-Feinschliff und Performance bei großen Zahlen
 - [ ] Cloud-Speicher oder PWA-Installation
-- [ ] Abschluss-Balancing und Langzeittest
+- [ ] Langzeittest mit großen Spielständen
 
 ## Arbeitsweise pro Feature
 

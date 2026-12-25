@@ -6,13 +6,23 @@ export type GoodId =
   | 'apfelsaft'
   | 'milch'
   | 'getreide'
+  | 'mehl'
   | 'kaese'
   | 'brot'
+  | 'kuchen'
   | 'apfelessig'
   | 'gemuese'
   | 'tomate'
   | 'tomatensuppe'
-  | 'gewuerze';
+  | 'gewuerze'
+  | 'kaffeebohnen'
+  | 'roestkaffee'
+  | 'fisch'
+  | 'raeucherfisch'
+  | 'trauben'
+  | 'wein'
+  | 'kakaobohnen'
+  | 'schokolade';
 
 export type ProducerId =
   | 'apfelbaum'
@@ -29,20 +39,32 @@ export type ProcessorId =
   | 'kaeserei'
   | 'backstube'
   | 'essigerei'
-  | 'suppenkuche';
+  | 'suppenkuche'
+  | 'konditorei'
+  | 'roesterei'
+  | 'raeucherei'
+  | 'weinkellerei'
+  | 'schokoladenmanufaktur';
 
-export type SupplierId = 'grossmarkt';
+export type SupplierId =
+  | 'grossmarkt'
+  | 'muehle'
+  | 'kaffeehandel'
+  | 'fischhandel'
+  | 'weinhandel'
+  | 'kakaohandel';
 
 export type UpgradeId = 'verkaufstheke' | 'preisschild' | 'erntekorb' | 'lagerhalle';
 
-export type StaffId = 'verkaeufer' | 'lagerist' | 'einkaeufer';
+export type StaffId = 'verkaeufer' | 'lagerist' | 'einkaeufer' | 'sicherheitsdienst';
 
 export type ShopManagementId =
   | 'service'
   | 'atmosphere'
   | 'area'
   | 'shelves'
-  | 'cashRegister';
+  | 'cashRegister'
+  | 'alarmSystem';
 
 export type OrderId = 'dorffest' | 'bistro' | 'feinkost';
 
@@ -73,10 +95,20 @@ export type AchievementId =
   | 'erste-ernte'
   | 'erste-verkaeufe'
   | 'hundert-verkaeufe'
+  | 'tausend-verkaeufe'
+  | 'zehntausend-verkaeufe'
   | 'dorfladen'
   | 'stadtladen'
   | 'handelskette'
-  | 'qualitaet';
+  | 'qualitaet'
+  | 'sortimentsprofi'
+  | 'hofimperium'
+  | 'teamleitung'
+  | 'filialist'
+  | 'vertragspartner'
+  | 'forschergeist'
+  | 'umsatzprofi'
+  | 'weltherrschaft';
 
 export type M6SettingId = 'graphicsEnabled' | 'soundEnabled' | 'musicEnabled';
 
@@ -88,7 +120,9 @@ export type ProgressTarget =
   | 'upgradeLevels'
   | 'qualityLevels'
   | 'staffLevels'
-  | 'branchLevels';
+  | 'branchLevels'
+  | 'contractDeliveries'
+  | 'researchLevels';
 
 export interface GoodDefinition {
   id: GoodId;
@@ -178,13 +212,18 @@ export interface UpgradeDefinition {
   effectPerLevel: number;
 }
 
-export type StaffEffect = 'demandMultiplier' | 'productionMultiplier' | 'costDiscount';
+export type StaffEffect =
+  | 'demandMultiplier'
+  | 'productionMultiplier'
+  | 'costDiscount'
+  | 'theftProtection';
 
 export type ShopManagementEffect =
   | 'satisfaction'
   | 'demandMultiplier'
   | 'storageCapacity'
-  | 'priceMultiplier';
+  | 'priceMultiplier'
+  | 'theftProtection';
 
 export interface StaffDefinition {
   id: StaffId;
@@ -370,6 +409,20 @@ export interface GoodDiscount {
   percent: number;
   /** Ablaufzeit in Spielsekunden. */
   until: number;
+}
+
+export type TheftKind = 'stock' | 'cash';
+
+export interface TheftEvent {
+  /** Spielzeit des Diebstahls in Sekunden. */
+  at: number;
+  kind: TheftKind;
+  /** Betroffene Ware bei Lagerdiebstahl, sonst null. */
+  goodId: GoodId | null;
+  /** Gestohlene Warenmenge (bei Lagerdiebstahl). */
+  quantity: number;
+  /** Gestohlener Geldbetrag (bei Kassendiebstahl). */
+  money: number;
 }
 
 export interface GameState {

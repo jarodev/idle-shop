@@ -55,10 +55,10 @@ Die Schwellen sind erste Platzhalter und werden im Balancing angepasst.
 | --- | --- | --- | --- |
 | 0 | 🏡 Hofladen | 0 € | Start: Hofwaren, erstes Ernten, erste Erzeuger |
 | 1 | 🎪 Wochenmarkt | 1.000 € | Schaltet 🍯 Honig, 🧃 Apfelsaft, den Bienenstock, die 🥤 Kelterei und 🎪 Marktbesucher frei |
-| 2 | 🏪 Dorfladen | 25.000 € | Schaltet 🥛 Milch, 🌾 Getreide, 🧀 Käse, 🍞 Brot, Milchkuh, 🚜 Getreidefeld, 🧈 Käserei, 🥖 Backstube, 🍽️ Genießer und das Team (Verkäufer, Lagerist, Einkäufer) frei |
-| 3 | 🏬 Stadtladen | 500.000 € | Schaltet 🥕 Gemüse, den Gemüsegarten und 🏙️ Stadtkunden frei |
-| 4 | 🏢 Handelskette | 10 Mio. € | Filialen, Lagernetz-Forschung, Lieferverträge geplant |
-| 5 | 🌍 Handelskonzern | 250 Mio. € | Verträge, Forschung, Fernhandel, ggf. Prestige geplant |
+| 2 | 🏪 Dorfladen | 25.000 € | Schaltet 🥛 Milch, 🌾 Getreide, 🌾 Mehl, 🧀 Käse, 🍞 Brot, 🍰 Kuchen, Milchkuh, 🚜 Getreidefeld, 🌾 Mühle, 🧈 Käserei, 🥖 Backstube, 🧁 Konditorei, 🍽️ Genießer und das Team (Verkäufer, Lagerist, Einkäufer) frei |
+| 3 | 🏬 Stadtladen | 500.000 € | Schaltet 🥕 Gemüse, 🍅 Tomate, 🍾 Apfelessig, 🥣 Tomatensuppe, 🧂 Gewürze, 🫘 Kaffeebohnen, ☕ Röstkaffee, Gemüsegarten, Gewächshaus, Essigerei, Suppenküche, Rösterei, Großmarkt, Kaffeehandel und 🏙️ Stadtkunden frei |
+| 4 | 🏢 Handelskette | 10 Mio. € | Filialen, Lagernetz-Forschung und Lieferverträge; dazu 🐟 Fisch, 🍣 Räucherfisch, 🍇 Trauben, 🍷 Wein, Fischhandel, Weinhandel, Räucherei und Weinkellerei |
+| 5 | 🌍 Handelskonzern | 250 Mio. € | Verträge, Forschung und Neugründung; dazu 🌰 Kakaobohnen, 🍫 Schokolade, Kakaohandel und Schokoladenmanufaktur |
 
 Beim Erreichen einer neuen Stufe erscheint eine Aufstiegs-Meldung mit den neu freigeschalteten
 Waren, Betrieben, Kundentypen und Teamrollen. Weitere Belohnungen pro Stufe folgen mit den
@@ -72,16 +72,30 @@ Alle Werte stehen zentral in `src/game/content.ts`.
 
 | Ware | Basispreis | Grundnachfrage | Ab Stufe | Notiz |
 | --- | --- | --- | --- | --- |
-| 🍎 Äpfel | 2 € | 2 /s | Hofladen | Startware, auch per Ernten |
-| 🥔 Kartoffeln | 4 € | 1,5 /s | Hofladen | Solides Mittelfeld |
-| 🥚 Eier | 9 € | 1 /s | Hofladen | Hochwertigere Ware |
-| 🍯 Honig | 14 € | 0,8 /s | 🎪 Wochenmarkt | Süßer Luxus mit Aufpreis |
-| 🧃 Apfelsaft | 18 € | 0,12 /s | 🎪 Wochenmarkt | Veredelung: 3 🍎 → 1 🧃 (Kelterei) |
-| 🥛 Milch | 30 € | 0,6 /s | 🏪 Dorfladen | Hochwertiger Ladenklassiker |
-| 🌾 Getreide | 5 € | – | 🏪 Dorfladen | Reine Rohware für die Backstube |
-| 🧀 Käse | 90 € | 0,18 /s | 🏪 Dorfladen | Veredelung: 2 🥛 → 1 🧀 (Käserei) |
-| 🍞 Brot | 24 € | 0,3 /s | 🏪 Dorfladen | Veredelung: 2 🌾 → 1 🍞 (Backstube) |
-| 🥕 Gemüse | 65 € | 0,5 /s | 🏬 Stadtladen | Erntefrische Spezialität |
+| 🍎 Äpfel | 1,50 € | 2 /s | Hofladen | Startware, auch per Ernten |
+| 🥔 Kartoffeln | 3 € | 1,5 /s | Hofladen | Solides Mittelfeld |
+| 🥚 Eier | 7,10 € | 1 /s | Hofladen | Hochwertigere Ware |
+| 🍯 Honig | 10,20 € | 0,8 /s | 🎪 Wochenmarkt | Süßer Luxus mit Aufpreis |
+| 🧃 Apfelsaft | 13,20 € | 0,12 /s | 🎪 Wochenmarkt | Veredelung: 3 🍎 → 1 🧃 (Kelterei) |
+| 🥛 Milch | 22,30 € | 0,6 /s | 🏪 Dorfladen | Hochwertiger Ladenklassiker |
+| 🌾 Getreide | 4,10 € | – | 🏪 Dorfladen | Reine Rohware für die Backstube |
+| 🧀 Käse | 66 € | 0,18 /s | 🏪 Dorfladen | Veredelung: 2 🥛 → 1 🧀 (Käserei) |
+| 🍞 Brot | 18,30 € | 0,3 /s | 🏪 Dorfladen | Veredelung: 2 🌾 → 1 🍞 (Backstube) |
+| 🥕 Gemüse | 49 € | 0,5 /s | 🏬 Stadtladen | Erntefrische Spezialität |
+| 🍾 Apfelessig | 42,50 € | 0,15 /s | 🏬 Stadtladen | Veredelung: 2 🧃 → 1 🍾 (Essigerei) |
+| 🍅 Tomate | 9,20 € | 0,25 /s | 🏬 Stadtladen | Grundlage für Tomatensuppe |
+| 🥣 Tomatensuppe | 35,50 € | 0,20 /s | 🏬 Stadtladen | Veredelung: 2 🍅 → 1 🥣 (Suppenküche) |
+| 🧂 Gewürze | 33,50 € | 0,12 /s | 🏬 Stadtladen | Zulieferung über den Großmarkt |
+| 🌾 Mehl | 8 € | – | 🏪 Dorfladen | Zulieferung über die Mühle, reine Rohware für die Konditorei |
+| 🍰 Kuchen | 58 € | 0,24 /s | 🏪 Dorfladen | Veredelung: 2 🌾 Mehl → 1 🍰 (Konditorei) |
+| 🫘 Kaffeebohnen | 12 € | – | 🏬 Stadtladen | Zulieferung über den Kaffeehandel, Rohware für die Rösterei |
+| ☕ Röstkaffee | 84 € | 0,36 /s | 🏬 Stadtladen | Veredelung: 2 🫘 → 1 ☕ (Rösterei) |
+| 🐟 Fisch | 20 € | – | 🏢 Handelskette | Zulieferung über den Fischhandel, Rohware für die Räucherei |
+| 🍣 Räucherfisch | 135 € | 0,30 /s | 🏢 Handelskette | Veredelung: 2 🐟 → 1 🍣 (Räucherei) |
+| 🍇 Trauben | 24 € | – | 🏢 Handelskette | Zulieferung über den Weinhandel, Rohware für die Weinkellerei |
+| 🍷 Wein | 165 € | 0,28 /s | 🏢 Handelskette | Veredelung: 3 🍇 → 1 🍷 (Weinkellerei) |
+| 🌰 Kakaobohnen | 35 € | – | 🌍 Handelskonzern | Zulieferung über den Kakaohandel, Rohware für die Manufaktur |
+| 🍫 Schokolade | 280 € | 0,24 /s | 🌍 Handelskonzern | Veredelung: 3 🌰 → 1 🍫 (Schokoladenmanufaktur) |
 
 Die Grundnachfrage ist der Ausgangswert des jeweiligen Hauptkundentyps; die tatsächliche
 Nachfrage ergibt sich aus der Summe aller freigeschalteten Kundentypen (siehe unten) inklusive
@@ -89,6 +103,13 @@ Stoßzeiten. Gesperrte Waren werden weder produziert noch verkauft; im Laden ers
 Hinweis, ab welcher Stufe sie verfügbar sind. Der Laden verkauft pro Ware höchstens die
 Nachfrage pro Sekunde und nie mehr, als Produktion und Lager hergeben. Überschuss sammelt sich
 im Lager an.
+
+**Balancing-Ziel:** Ein Speedrun mit aktivem Ernten (ca. 5 Klicks/s) bis zu allen 16 Erfolgen
+dauert für den bisherigen Umfang etwa 2 bis 2,5 Stunden; rein passives Spielen liegt in
+derselben Größenordnung. Die Basispreise, Vertragsvergütungen sowie Filial- und
+Forschungskosten sind darauf abgestimmt; die Veredelungskette Apfelsaft → Apfelessig bleibt
+durch den angehobenen Essigpreis rentabel. Neue Inhalte dürfen den Speedrun verlängern – das
+Richtziel ist keine Obergrenze.
 
 **Verarbeitung zuerst:** Verarbeitungsbetriebe decken ihren Rohwarenbedarf zuerst aus der
 laufenden Produktion und – solange nötig – aus dem Lager. Reicht die Produktion nicht, wird
@@ -100,13 +121,13 @@ Laden. Getreide ist reine Rohware und wird nur in der Backstube verarbeitet.
 
 | Erzeuger | Ware | Ab Stufe | Startkosten | Kostenfaktor/Stufe | Menge/Stufe | Umsatz/Stufe (Start) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 🌳 Apfelbaum | Äpfel | Hofladen | 15 € | ×1,15 | 0,5 /s | 1,0 €/s |
-| 🌾 Kartoffelacker | Kartoffeln | Hofladen | 120 € | ×1,16 | 0,4 /s | 1,6 €/s |
-| 🐔 Hühnerstall | Eier | Hofladen | 600 € | ×1,17 | 0,25 /s | 2,25 €/s |
-| 🐝 Bienenstock | Honig | 🎪 Wochenmarkt | 1.200 € | ×1,18 | 0,22 /s | 3,08 €/s |
-| 🐄 Milchkuh | Milch | 🏪 Dorfladen | 15.000 € | ×1,19 | 0,2 /s | 6,0 €/s |
-| 🚜 Getreidefeld | Getreide | 🏪 Dorfladen | 1.200 € | ×1,18 | 0,4 /s | 2,0 €/s (Rohwert) |
-| 🥬 Gemüsegarten | Gemüse | 🏬 Stadtladen | 120.000 € | ×1,2 | 0,15 /s | 9,75 €/s |
+| 🌳 Apfelbaum | Äpfel | Hofladen | 15 € | ×1,15 | 0,5 /s | 0,75 €/s |
+| 🌾 Kartoffelacker | Kartoffeln | Hofladen | 120 € | ×1,16 | 0,4 /s | 1,20 €/s |
+| 🐔 Hühnerstall | Eier | Hofladen | 600 € | ×1,17 | 0,25 /s | 1,78 €/s |
+| 🐝 Bienenstock | Honig | 🎪 Wochenmarkt | 1.200 € | ×1,18 | 0,22 /s | 2,24 €/s |
+| 🐄 Milchkuh | Milch | 🏪 Dorfladen | 15.000 € | ×1,19 | 0,2 /s | 4,46 €/s |
+| 🚜 Getreidefeld | Getreide | 🏪 Dorfladen | 1.200 € | ×1,18 | 0,4 /s | 1,64 €/s (Rohwert) |
+| 🥬 Gemüsegarten | Gemüse | 🏬 Stadtladen | 120.000 € | ×1,2 | 0,15 /s | 7,35 €/s |
 
 Kosten der nächsten Stufe: `Startkosten × Kostenfaktor^Stufe`. Die Stufe eines Erzeugers
 richtet sich nach der Freischaltung seiner Ware.
@@ -118,11 +139,33 @@ richtet sich nach der Freischaltung seiner Ware.
 | 🥤 Kelterei | 3 🍎 → 1 🧃 | 🎪 Wochenmarkt | 2.000 € | ×1,75 | 0,2 🧃/s | 0,6 🍎/s |
 | 🧈 Käserei | 2 🥛 → 1 🧀 | 🏪 Dorfladen | 12.000 € | ×1,85 | 0,15 🧀/s | 0,3 🥛/s |
 | 🥖 Backstube | 2 🌾 → 1 🍞 | 🏪 Dorfladen | 3.000 € | ×1,80 | 0,3 🍞/s | 0,6 🌾/s |
+| 🧁 Konditorei | 2 🌾 Mehl → 1 🍰 | 🏪 Dorfladen | 10.000 € | ×1,85 | 0,12 🍰/s | 0,24 Mehl/s |
+| 🍶 Essigerei | 2 🧃 → 1 🍾 | 🏬 Stadtladen | 25.000 € | ×1,90 | 0,1 🍾/s | 0,2 🧃/s |
+| 🍲 Suppenküche | 3 🍅 → 1 🥣 | 🏬 Stadtladen | 35.000 € | ×1,90 | 0,18 🥣/s | 0,54 🍅/s |
+| 🔥 Rösterei | 2 🫘 → 1 ☕ | 🏬 Stadtladen | 32.000 € | ×1,85 | 0,16 ☕/s | 0,32 🫘/s |
+| 🐟 Räucherei | 2 🐟 → 1 🍣 | 🏢 Handelskette | 180.000 € | ×1,85 | 0,18 🍣/s | 0,36 🐟/s |
+| 🍷 Weinkellerei | 3 🍇 → 1 🍷 | 🏢 Handelskette | 250.000 € | ×1,85 | 0,16 🍷/s | 0,48 🍇/s |
+| 🍫 Schokoladenmanufaktur | 3 🌰 → 1 🍫 | 🌍 Handelskonzern | 350.000 € | ×1,90 | 0,12 🍫/s | 0,36 🌰/s |
 
 - Betriebe laufen mit voller Auslastung, solange Rohware aus Produktion und Lager verfügbar
   ist; sonst sinkt ihre Auslastung entsprechend (bzw. das Lager wird zuerst geleert).
 - Der **Lagerist**-Bonus (+10 % Produktion) wirkt auch auf den Ausgang der Betriebe.
 - Der **Einkäufer**-Rabatt gilt auch für die Bau- und Ausbaukosten der Betriebe.
+
+### Zulieferer
+
+Zulieferer liefern Waren, die nicht auf dem eigenen Hof erzeugt werden. Ihre Stufe erhöht die
+Liefermenge; die Rohwaren der neuen Veredelungsketten sind mit `processingOnly` und
+`supplierOnly` markiert und landen direkt in den Betrieben.
+
+| Zulieferer | Ware | Ab Stufe | Startkosten | Kostenfaktor/Stufe | Menge/Stufe |
+| --- | --- | --- | --- | --- | --- |
+| 🏬 Großmarkt | 🧂 Gewürze | 🏬 Stadtladen | 40.000 € | ×1,85 | 0,12 /s |
+| 🌾 Mühle | 🌾 Mehl | 🏪 Dorfladen | 8.000 € | ×1,85 | 0,24 /s |
+| 🚢 Kaffeehandel | 🫘 Kaffeebohnen | 🏬 Stadtladen | 28.000 € | ×1,85 | 0,32 /s |
+| ⚓ Fischhandel | 🐟 Fisch | 🏢 Handelskette | 150.000 € | ×1,85 | 0,36 /s |
+| 🍇 Weinhandel | 🍇 Trauben | 🏢 Handelskette | 180.000 € | ×1,85 | 0,48 /s |
+| 🌰 Kakaohandel | 🌰 Kakaobohnen | 🌍 Handelskonzern | 300.000 € | ×1,90 | 0,36 /s |
 
 ### Ausbauten
 
@@ -133,7 +176,8 @@ richtet sich nach der Freischaltung seiner Ware.
 | 🧺 Erntekorb | 40 € | ×1,8 | +1 Apfel pro Ernte |
 | 🏚️ Lagerhalle | 500 € | ×1,8 | +100 Lagerplätze |
 
-Die Lagerkapazität beträgt 50 Plätze zu Beginn, plus 50 je Ausbaustufe und 100 je
+Jeder Ausbau ist auf **Stufe 20** begrenzt; danach ist er vollständig ausgebaut und nicht mehr
+kaufbar. Die Lagerkapazität beträgt 50 Plätze zu Beginn, plus 50 je Ausbaustufe und 100 je
 Lagerhallen-Stufe. Die Forschung **Lagernetz** erhöht die zentrale Lagerkapazität um 10 % je
 Stufe. Die Produktion stoppt nicht vollständig, wenn das Lager voll ist: Überschuss
 wird verworfen, während Verkauf und vorrangige Veredelung weiterlaufen.
@@ -146,15 +190,16 @@ Preiskurve nachvollziehbar und synchron mit den Kundenstoßzeiten.
 
 ### Personal (Team)
 
-Mitarbeiter werden ab dem 🏪 Dorfladen eingestellt. Sie kosten einmalig Geld und erhalten
-zusätzlich einen Anteil am Umsatz als Lohn (Umsatzbeteiligung) – so bleibt die Kasse auch
-langfristig im Plus.
+Mitarbeiter werden ab dem 🏪 Dorfladen eingestellt; der Sicherheitsdienst kommt ab dem
+🏙️ Stadtladen dazu. Sie kosten einmalig Geld und erhalten zusätzlich einen Anteil am Umsatz
+als Lohn (Umsatzbeteiligung) – so bleibt die Kasse auch langfristig im Plus.
 
 | Rolle | Ab Stufe | Startkosten | Kostenfaktor/Stufe | Wirkung pro Stufe | Lohn pro Stufe |
 | --- | --- | --- | --- | --- | --- |
 | 🧑‍💼 Verkäufer | 🏪 Dorfladen | 2.500 € | ×1,75 | +12 % Nachfrage | 5 % vom Umsatz |
 | 📦 Lagerist | 🏪 Dorfladen | 3.000 € | ×1,80 | +10 % Produktion & Veredelung | 4 % vom Umsatz |
 | 🧾 Einkäufer | 🏪 Dorfladen | 2.000 € | ×1,70 | −5 % Anschaffungskosten | 3 % vom Umsatz |
+| 🛡️ Sicherheitsdienst | 🏙️ Stadtladen | 9.000 € | ×1,80 | +8 % Diebstahlschutz | 4 % vom Umsatz |
 
 - Die **Lohnquote** ist die Summe der Lohnanteile aller Mitarbeiter und ist bei **70 %** des
   Umsatzes gedeckelt. `totalEarned` zählt weiterhin den Bruttoumsatz; die Kasse erhält den
@@ -162,6 +207,23 @@ langfristig im Plus.
 - Der **Einkäufer-Rabatt** wirkt auf Erzeuger, Verarbeitungsbetriebe, Ausbauten und weitere
   Einstellungen und ist bei **60 %** gedeckelt (mindestens 40 % der Kosten bleiben).
 - Boni wirken dauerhaft und linear mit der Anzahl der Mitarbeiter.
+
+### Ladendiebe & Sicherheit
+
+Ab dem **🏙️ Stadtladen** (Stufe 3) versuchen Ladendiebe alle 60 Sekunden Spielzeit ihr Glück:
+
+- **Risiko:** 40 % Basiswahrscheinlichkeit je Prüfung, gesenkt durch Diebstahlschutz.
+- **Ziel:** Bei einem Diebstahl wird zufällig Lagerware **oder** Kassenumsatz gewählt
+  (Fallback auf die andere Art, wenn nichts verfügbar ist).
+- **Lagerdiebstahl:** 6–14 % des Bestands einer zufälligen verkaufbaren Ware mit Bestand.
+- **Kassendiebstahl:** 12–24 Sekunden des aktuellen Bruttoumsatzes, begrenzt auf das
+  vorhandene Geld.
+- **Schutz:** `Schutz = min(85 %, 8 % × Sicherheitsdienst + 10 % × Alarmanlage)`. Risiko und
+  Schaden werden mit `(1 − Schutz)` multipliziert.
+- **Alarmanlage:** Ladenausbau ab Stadtladen (18.000 €, ×1,80, +10 % Schutz pro Stufe).
+- **Sichtbarkeit:** Jeder Diebstahl erscheint als Live-Meldung; im Offline-Bericht werden
+  Anzahl der Diebstähle, gestohlenes Geld und gestohlene Waren ausgewiesen. Beim Aufstieg zum
+  Stadtladen weist die Aufstiegs-Meldung auf Ladendiebe und Sicherheitsmaßnahmen hin.
 
 ### Kundentypen & Stoßzeiten
 
@@ -215,8 +277,8 @@ Lagerkapazität       = (50 + 50 × Ausbaustufe + 100 × Stufe Lagerhalle
 - Beim Laden wird die Zeit seit dem letzten Speichern angerechnet, höchstens 8 Stunden.
 - Die Simulation rechnet die Offline-Zeit in einem Schritt exakt aus (siehe
   [Architektur](ARCHITEKTUR.md)).
-- Ab 5 Sekunden Abwesenheit mit Aktivität erscheint eine Zusammenfassung („Willkommen zurück!“)
-  mit Netto-Verdienst, Umsatz und abgezogenen Löhnen.
+- Ab 5 Sekunden Abwesenheit mit Aktivität erscheint eine Zusammenfassung ("Willkommen zurück!")
+  mit Netto-Verdienst, Umsatz, abgezogenen Löhnen sowie Diebstählen (Geld und Ware).
 - Später kann die Offline-Dauer über Ausbauten (z. B. Lagerleiter, Nachtschicht) wachsen.
 
 ### Backup
@@ -246,6 +308,9 @@ Die Reihenfolge und Details stehen in der [Roadmap](ROADMAP.md). Kurzfassung:
 - **Großmarkt:** Liefert Gewürze als Ware, die nicht selbst auf dem Hof erzeugt wird.
 - **Spezialitäten:** Tomatensuppe und Gewürze haben höhere Basispreise und eigene Nachfrage.
 - **Veredelungsketten:** Apfelsaft wird über die Essigerei zu Apfelessig weiterverarbeitet.
+- **Weitere Zulieferketten:** Mühle → Konditorei (Kuchen), Kaffeehandel → Rösterei
+  (Röstkaffee), Fischhandel → Räucherei (Räucherfisch), Weinhandel → Weinkellerei (Wein)
+  und Kakaohandel → Schokoladenmanufaktur (Schokolade).
 4. **Filialen & Handelskonzern:** Filialen an verschiedenen Standorten,
    Lieferverträge, Forschung, saisonale Events und Neugründung.
 5. **Langzeitmotivation & Politur:** Erfolge, Quests/Einstiegshilfe, Grafik und Sound,
@@ -255,8 +320,11 @@ Die Reihenfolge und Details stehen in der [Roadmap](ROADMAP.md). Kurzfassung:
 
 - **Service & Atmosphäre:** Zwei ausbaubare Stufen verbessern die Kundenzufriedenheit.
   Zufriedenheit wirkt als Nachfrage-Multiplikator und ist auf 120 % gedeckelt.
-- **Ladenausbau:** Fläche erhöht die Nachfrage, Regale erweitern die Lagerkapazität und
-  eine moderne Kasse verbessert die Verkaufspreise.
+- **Ladenausbau:** Fläche erhöht die Nachfrage, Regale erweitern die Lagerkapazität,
+  eine moderne Kasse verbessert die Verkaufspreise und eine Alarmanlage schützt ab dem
+  Stadtladen vor Ladendieben.
+- **Ladendiebe:** Ab dem Stadtladen stehlen Ladendiebe zufällig Lagerware oder Kassenumsatz;
+  Sicherheitsdienst und Alarmanlage senken Risiko und Schaden (siehe oben).
 - **Marketingkampagnen:** Eine bezahlte Kampagne erhöht die Nachfrage für 120 Spielsekunden.
 - **Warenrabatte:** Für jede verkäufliche Ware können Stärke und Dauer frei gewählt werden.
   Die Nachfrage steigt linear mit dem Rabatt und ist bei 75 % auf ×2 gedeckelt.
@@ -286,8 +354,11 @@ Die Reihenfolge und Details stehen in der [Roadmap](ROADMAP.md). Kurzfassung:
 - **Einstiegshilfe:** Vier kurze Tutorial-Schritte führen von der ersten Ernte über den
   Erzeuger und Verkauf bis zum ersten Ausbau.
 - **Quests:** Fortschrittsziele können nach Erfüllung Belohnungen holen.
-- **Erfolge:** Langfristige Meilensteine wie 100 Verkäufe oder die Handelskette werden
-  separat freigeschaltet und belohnt.
+- **Erfolge:** 17 langfristige Meilensteine werden separat freigeschaltet und belohnt – von
+  Verkaufszahlen (100 bis 10.000 Waren) und Sortimentsqualität über Hofausbau, Team und
+  Filialgründung bis zu Lieferverträgen, Forschung und 25 Mio. € Gesamtumsatz. Die
+  abschließende Errungenschaft **Weltherrschaft** (1 Mio. €) setzt alle anderen Erfolge sowie
+  alle Ausbauten auf Maximalstufe 20 voraus.
 - **Präsentation:** Grafik/Sprites lassen sich ausblenden. Soundeffekte und Musik sind
   getrennt abschaltbar; Musik wird lokal mit Web Audio erzeugt und benötigt keine Dateien.
 

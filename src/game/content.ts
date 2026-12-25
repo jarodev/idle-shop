@@ -47,7 +47,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Äpfel',
     description: 'Frisch vom Baum – das Fundament deines Hofladens.',
     icon: '🍎',
-    basePrice: 2,
+    basePrice: 1.5,
     unlockLevel: 0,
   },
   {
@@ -55,7 +55,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Kartoffeln',
     description: 'Bodenständig, beliebt und ein solides Standbein.',
     icon: '🥔',
-    basePrice: 4,
+    basePrice: 3,
     unlockLevel: 0,
   },
   {
@@ -63,7 +63,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Eier',
     description: 'Frische Eier vom Hof bringen deutlich mehr pro Stück.',
     icon: '🥚',
-    basePrice: 9,
+    basePrice: 7.1,
     unlockLevel: 0,
   },
   {
@@ -71,7 +71,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Honig',
     description: 'Süßer Luxus aus dem Bienenstock – bringt einen kräftigen Aufpreis.',
     icon: '🍯',
-    basePrice: 14,
+    basePrice: 10.2,
     unlockLevel: 1,
   },
   {
@@ -79,7 +79,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Apfelsaft',
     description: 'Frisch gekelterter Saft aus Hofäpfeln – ein edler Ladenhit.',
     icon: '🧃',
-    basePrice: 18,
+    basePrice: 13.2,
     unlockLevel: 1,
   },
   {
@@ -87,7 +87,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Milch',
     description: 'Frische Milch vom Hof – ein hochwertiger Ladenklassiker.',
     icon: '🥛',
-    basePrice: 30,
+    basePrice: 22.3,
     unlockLevel: 2,
   },
   {
@@ -95,16 +95,26 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Getreide',
     description: 'Frisches Getreide vom Feld – Rohstoff für die Backstube.',
     icon: '🌾',
-    basePrice: 5,
+    basePrice: 4.1,
     unlockLevel: 2,
     processingOnly: true,
+  },
+  {
+    id: 'mehl',
+    name: 'Mehl',
+    description: 'Fein gemahlenes Mehl von der Mühle – Grundlage für die Konditorei.',
+    icon: '🌾',
+    basePrice: 8,
+    unlockLevel: 2,
+    processingOnly: true,
+    supplierOnly: true,
   },
   {
     id: 'kaese',
     name: 'Käse',
     description: 'Herzhafter Hofkäse aus frischer Milch – bringt deutlich mehr pro Stück.',
     icon: '🧀',
-    basePrice: 90,
+    basePrice: 66,
     unlockLevel: 2,
   },
   {
@@ -112,7 +122,15 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Brot',
     description: 'Knuspriges Brot aus eigenem Getreide – beliebt und ertragreich.',
     icon: '🍞',
-    basePrice: 24,
+    basePrice: 18.3,
+    unlockLevel: 2,
+  },
+  {
+    id: 'kuchen',
+    name: 'Kuchen',
+    description: 'Frisch gebackener Kuchen aus Mühlenmehl – ein beliebter Genuss.',
+    icon: '🍰',
+    basePrice: 58,
     unlockLevel: 2,
   },
   {
@@ -120,7 +138,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Gemüse',
     description: 'Erntefrisches Gemüse für anspruchsvolle Kundschaft.',
     icon: '🥕',
-    basePrice: 65,
+    basePrice: 49,
     unlockLevel: 3,
   },
   {
@@ -128,7 +146,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Apfelessig',
     description: 'Gereifter Apfelessig aus hauseigenem Apfelsaft – für die Gourmet-Küche.',
     icon: '🍾',
-    basePrice: 35,
+    basePrice: 42.5,
     unlockLevel: 3,
   },
   {
@@ -136,7 +154,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Tomate',
     description: 'Sonnenreife Tomaten aus dem Gewächshaus.',
     icon: '🍅',
-    basePrice: 12,
+    basePrice: 9.2,
     unlockLevel: 3,
   },
   {
@@ -144,7 +162,7 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Tomatensuppe',
     description: 'Eine würzige Hofspezialität aus eigenen Tomaten.',
     icon: '🥣',
-    basePrice: 48,
+    basePrice: 35.5,
     unlockLevel: 3,
   },
   {
@@ -152,9 +170,81 @@ export const GOODS: readonly GoodDefinition[] = [
     name: 'Gewürze',
     description: 'Ausgewählte Gewürze vom Großmarkt für besondere Rezepte.',
     icon: '🧂',
-    basePrice: 45,
+    basePrice: 33.5,
     unlockLevel: 3,
     supplierOnly: true,
+  },
+  {
+    id: 'kaffeebohnen',
+    name: 'Kaffeebohnen',
+    description: 'Rohkaffee aus fairem Handel – wird in der Rösterei veredelt.',
+    icon: '🫘',
+    basePrice: 12,
+    unlockLevel: 3,
+    processingOnly: true,
+    supplierOnly: true,
+  },
+  {
+    id: 'roestkaffee',
+    name: 'Röstkaffee',
+    description: 'Frisch gerösteter Kaffee mit kräftigem Aroma.',
+    icon: '☕',
+    basePrice: 84,
+    unlockLevel: 3,
+  },
+  {
+    id: 'fisch',
+    name: 'Fisch',
+    description: 'Fangfrischer Fisch vom Fischhandel – Rohware für die Räucherei.',
+    icon: '🐟',
+    basePrice: 20,
+    unlockLevel: 4,
+    processingOnly: true,
+    supplierOnly: true,
+  },
+  {
+    id: 'raeucherfisch',
+    name: 'Räucherfisch',
+    description: 'Zart geräucherter Fisch – eine gefragte Delikatesse.',
+    icon: '🍣',
+    basePrice: 135,
+    unlockLevel: 4,
+  },
+  {
+    id: 'trauben',
+    name: 'Trauben',
+    description: 'Reife Weintrauben vom Weinhandel – Grundlage für edlen Wein.',
+    icon: '🍇',
+    basePrice: 24,
+    unlockLevel: 4,
+    processingOnly: true,
+    supplierOnly: true,
+  },
+  {
+    id: 'wein',
+    name: 'Wein',
+    description: 'Ausgebauter Wein aus der Weinkellerei – ein edler Ladenhit.',
+    icon: '🍷',
+    basePrice: 165,
+    unlockLevel: 4,
+  },
+  {
+    id: 'kakaobohnen',
+    name: 'Kakaobohnen',
+    description: 'Hochwertige Kakaobohnen aus dem Handel – für feine Schokolade.',
+    icon: '🌰',
+    basePrice: 35,
+    unlockLevel: 5,
+    processingOnly: true,
+    supplierOnly: true,
+  },
+  {
+    id: 'schokolade',
+    name: 'Schokolade',
+    description: 'Zartschmelzende Schokolade aus der Manufaktur – Premiumware.',
+    icon: '🍫',
+    basePrice: 280,
+    unlockLevel: 5,
   },
 ];
 
@@ -201,6 +291,9 @@ export const BASE_STORAGE_CAPACITY = 50;
 export const STORAGE_CAPACITY_PER_STAGE = 50;
 /** Zusätzlicher Lagerplatz je Lagerhallen-Stufe. */
 export const STORAGE_CAPACITY_PER_UPGRADE = 100;
+
+/** Maximale Stufe je Ausbau (Verkaufstheke, Preisschild, Erntekorb, Lagerhalle). */
+export const MAX_UPGRADE_LEVEL = 20;
 /** Zuschlag je späterer Ladenphase für automatische Marktpreise. */
 export const MARKET_PRICE_PHASE_BONUS = 0.1;
 /** Dauer des saisonalen Ereigniszyklus. */
@@ -369,6 +462,71 @@ export const PROCESSORS: readonly ProcessorDefinition[] = [
     costGrowth: 1.9,
     unlockLevel: 3,
   },
+  {
+    id: 'konditorei',
+    name: 'Konditorei',
+    description: 'Backt aus Mühlenmehl feine Kuchen für die Ladentheke.',
+    icon: '🧁',
+    inputGoodId: 'mehl',
+    outputGoodId: 'kuchen',
+    inputPerOutput: 2,
+    baseOutputRate: 0.12,
+    baseCost: 10_000,
+    costGrowth: 1.85,
+    unlockLevel: 2,
+  },
+  {
+    id: 'roesterei',
+    name: 'Rösterei',
+    description: 'Röstet Kaffeebohnen zu aromatischem Röstkaffee.',
+    icon: '🔥',
+    inputGoodId: 'kaffeebohnen',
+    outputGoodId: 'roestkaffee',
+    inputPerOutput: 2,
+    baseOutputRate: 0.16,
+    baseCost: 32_000,
+    costGrowth: 1.85,
+    unlockLevel: 3,
+  },
+  {
+    id: 'raeucherei',
+    name: 'Räucherei',
+    description: 'Verwandelt frischen Fisch in haltbare Räucherfisch-Delikatessen.',
+    icon: '🐟',
+    inputGoodId: 'fisch',
+    outputGoodId: 'raeucherfisch',
+    inputPerOutput: 2,
+    baseOutputRate: 0.18,
+    baseCost: 180_000,
+    costGrowth: 1.85,
+    unlockLevel: 4,
+  },
+  {
+    id: 'weinkellerei',
+    name: 'Weinkellerei',
+    description: 'Keltert und reift Weintrauben zu edlem Wein.',
+    icon: '🍷',
+    inputGoodId: 'trauben',
+    outputGoodId: 'wein',
+    inputPerOutput: 3,
+    baseOutputRate: 0.16,
+    baseCost: 250_000,
+    costGrowth: 1.85,
+    unlockLevel: 4,
+  },
+  {
+    id: 'schokoladenmanufaktur',
+    name: 'Schokoladenmanufaktur',
+    description: 'Verarbeitet Kakaobohnen zu hochwertiger Schokolade.',
+    icon: '🍫',
+    inputGoodId: 'kakaobohnen',
+    outputGoodId: 'schokolade',
+    inputPerOutput: 3,
+    baseOutputRate: 0.12,
+    baseCost: 350_000,
+    costGrowth: 1.9,
+    unlockLevel: 5,
+  },
 ];
 
 export const SUPPLIERS: readonly SupplierDefinition[] = [
@@ -382,6 +540,61 @@ export const SUPPLIERS: readonly SupplierDefinition[] = [
     costGrowth: 1.85,
     baseRate: 0.12,
     unlockLevel: 3,
+  },
+  {
+    id: 'muehle',
+    name: 'Mühle',
+    description: 'Mahlt Getreide zu feinem Mehl für die Konditorei.',
+    icon: '🌾',
+    goodId: 'mehl',
+    baseCost: 8_000,
+    costGrowth: 1.85,
+    baseRate: 0.24,
+    unlockLevel: 2,
+  },
+  {
+    id: 'kaffeehandel',
+    name: 'Kaffeehandel',
+    description: 'Importiert ausgewählte Kaffeebohnen aus Übersee.',
+    icon: '🚢',
+    goodId: 'kaffeebohnen',
+    baseCost: 28_000,
+    costGrowth: 1.85,
+    baseRate: 0.32,
+    unlockLevel: 3,
+  },
+  {
+    id: 'fischhandel',
+    name: 'Fischhandel',
+    description: 'Liefert fangfrischen Fisch direkt aus dem Hafen.',
+    icon: '⚓',
+    goodId: 'fisch',
+    baseCost: 150_000,
+    costGrowth: 1.85,
+    baseRate: 0.36,
+    unlockLevel: 4,
+  },
+  {
+    id: 'weinhandel',
+    name: 'Weinhandel',
+    description: 'Bezieht reife Weintrauben aus den besten Anbaugebieten.',
+    icon: '🍇',
+    goodId: 'trauben',
+    baseCost: 180_000,
+    costGrowth: 1.85,
+    baseRate: 0.48,
+    unlockLevel: 4,
+  },
+  {
+    id: 'kakaohandel',
+    name: 'Kakaohandel',
+    description: 'Beschafft hochwertige Kakaobohnen für die Schokoladenmanufaktur.',
+    icon: '🌰',
+    goodId: 'kakaobohnen',
+    baseCost: 300_000,
+    costGrowth: 1.9,
+    baseRate: 0.36,
+    unlockLevel: 5,
   },
 ];
 
@@ -465,6 +678,18 @@ export const STAFF: readonly StaffDefinition[] = [
     wageSharePerLevel: 0.03,
     unlockLevel: 2,
   },
+  {
+    id: 'sicherheitsdienst',
+    name: 'Sicherheitsdienst',
+    description: 'Sorgt für Ordnung im Laden und schreckt Ladendiebe ab.',
+    icon: '🛡️',
+    baseCost: 9_000,
+    costGrowth: 1.8,
+    effect: 'theftProtection',
+    effectPerLevel: 0.08,
+    wageSharePerLevel: 0.04,
+    unlockLevel: 3,
+  },
 ];
 
 export const SHOP_MANAGEMENT: readonly ShopManagementDefinition[] = [
@@ -522,6 +747,17 @@ export const SHOP_MANAGEMENT: readonly ShopManagementDefinition[] = [
     effect: 'priceMultiplier',
     effectPerLevel: 0.05,
     unlockLevel: 2,
+  },
+  {
+    id: 'alarmSystem',
+    name: 'Alarmanlage',
+    description: 'Alarmanlage und Kameras vereiteln Ladendiebstähle und begrenzen den Schaden.',
+    icon: '🚨',
+    baseCost: 18_000,
+    costGrowth: 1.8,
+    effect: 'theftProtection',
+    effectPerLevel: 0.1,
+    unlockLevel: 3,
   },
 ];
 
@@ -605,6 +841,7 @@ export const CUSTOMER_TYPES: readonly CustomerTypeDefinition[] = [
       kartoffel: 1.5,
       ei: 1,
       brot: 0.3,
+      kuchen: 0.08,
     },
     peak: { phaseId: 'feierabend', multiplier: 1.5 },
   },
@@ -625,7 +862,7 @@ export const CUSTOMER_TYPES: readonly CustomerTypeDefinition[] = [
   {
     id: 'geniesser',
     name: 'Genießer',
-    description: 'Legen Wert auf frische Milch und feine Hofprodukte.',
+    description: 'Legen Wert auf frische Milch und feine Spezialitäten.',
     icon: '🍽️',
     unlockLevel: 2,
     demand: {
@@ -637,6 +874,11 @@ export const CUSTOMER_TYPES: readonly CustomerTypeDefinition[] = [
       apfelessig: 0.1,
       kaese: 0.18,
       brot: 0.12,
+      kuchen: 0.16,
+      roestkaffee: 0.12,
+      raeucherfisch: 0.12,
+      wein: 0.1,
+      schokolade: 0.1,
     },
     peak: { phaseId: 'feierabend', multiplier: 1.5 },
   },
@@ -658,6 +900,11 @@ export const CUSTOMER_TYPES: readonly CustomerTypeDefinition[] = [
       gewuerze: 0.12,
       kaese: 0.3,
       brot: 0.25,
+      kuchen: 0.2,
+      roestkaffee: 0.24,
+      raeucherfisch: 0.18,
+      wein: 0.18,
+      schokolade: 0.14,
     },
     peak: { phaseId: 'mittag', multiplier: 1.5 },
   },
@@ -669,7 +916,7 @@ export const BRANCHES: readonly BranchDefinition[] = [
     name: 'Regionalmarkt',
     description: 'Eine zweite Verkaufsfläche mit eigener Nachfrage nach Hofwaren.',
     icon: '🏘️',
-    baseCost: 2_000_000,
+    baseCost: 250_000,
     costGrowth: 1.8,
     unlockLevel: 4,
     demand: {
@@ -679,6 +926,7 @@ export const BRANCHES: readonly BranchDefinition[] = [
       honig: 0.4,
       apfelsaft: 0.3,
       brot: 0.4,
+      kuchen: 0.2,
     },
     marketMultiplier: 1,
   },
@@ -687,7 +935,7 @@ export const BRANCHES: readonly BranchDefinition[] = [
     name: 'Hafenstadt-Filiale',
     description: 'Eine lebhafte Filiale für Milch, Käse und hochwertige Waren.',
     icon: '⚓',
-    baseCost: 8_000_000,
+    baseCost: 1_000_000,
     costGrowth: 1.85,
     unlockLevel: 4,
     demand: {
@@ -697,6 +945,10 @@ export const BRANCHES: readonly BranchDefinition[] = [
       honig: 0.35,
       apfelsaft: 0.4,
       gemuese: 0.25,
+      kuchen: 0.15,
+      roestkaffee: 0.25,
+      raeucherfisch: 0.45,
+      wein: 0.25,
     },
     marketMultiplier: 1.15,
   },
@@ -705,7 +957,7 @@ export const BRANCHES: readonly BranchDefinition[] = [
     name: 'Hauptstadt-Filiale',
     description: 'Die größte Filiale mit hoher Nachfrage nach Premiumwaren.',
     icon: '🏙️',
-    baseCost: 50_000_000,
+    baseCost: 15_000_000,
     costGrowth: 1.9,
     unlockLevel: 5,
     demand: {
@@ -715,6 +967,10 @@ export const BRANCHES: readonly BranchDefinition[] = [
       brot: 0.7,
       honig: 0.6,
       apfelsaft: 0.5,
+      kuchen: 0.25,
+      roestkaffee: 0.35,
+      wein: 0.45,
+      schokolade: 0.55,
     },
     marketMultiplier: 1.35,
   },
@@ -728,7 +984,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
     icon: '📦',
     goodId: 'apfel',
     amount: 100,
-    reward: 50_000,
+    reward: 2_000,
     unlockLevel: 4,
   },
   {
@@ -738,7 +994,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
     icon: '🧀',
     goodId: 'kaese',
     amount: 50,
-    reward: 200_000,
+    reward: 25_000,
     unlockLevel: 4,
   },
   {
@@ -748,7 +1004,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
     icon: '🍾',
     goodId: 'apfelessig',
     amount: 20,
-    reward: 1_000_000,
+    reward: 8_000,
     unlockLevel: 5,
   },
 ];
@@ -761,7 +1017,7 @@ export const RESEARCH: readonly ResearchDefinition[] = [
     icon: '🏗️',
     effect: 'storageCapacityMultiplier',
     effectPerLevel: 0.1,
-    baseCost: 1_000_000,
+    baseCost: 200_000,
     costGrowth: 1.8,
     unlockLevel: 4,
   },
@@ -772,7 +1028,7 @@ export const RESEARCH: readonly ResearchDefinition[] = [
     icon: '📈',
     effect: 'branchIncomeMultiplier',
     effectPerLevel: 0.1,
-    baseCost: 1_500_000,
+    baseCost: 300_000,
     costGrowth: 1.85,
     unlockLevel: 4,
   },
@@ -783,7 +1039,7 @@ export const RESEARCH: readonly ResearchDefinition[] = [
     icon: '📑',
     effect: 'contractRewardMultiplier',
     effectPerLevel: 0.2,
-    baseCost: 2_000_000,
+    baseCost: 400_000,
     costGrowth: 1.9,
     unlockLevel: 4,
   },
@@ -794,7 +1050,7 @@ export const RESEARCH: readonly ResearchDefinition[] = [
     icon: '🎓',
     effect: 'prestigeMultiplier',
     effectPerLevel: 0.1,
-    baseCost: 20_000_000,
+    baseCost: 5_000_000,
     costGrowth: 2,
     unlockLevel: 5,
   },
@@ -986,6 +1242,97 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     targetValue: 2,
     reward: 2_000,
   },
+  {
+    id: 'tausend-verkaeufe',
+    name: 'Tausend Verkäufe',
+    description: 'Verkaufe 1.000 Waren.',
+    icon: '📈',
+    target: 'totalSold',
+    targetValue: 1_000,
+    reward: 2_500,
+  },
+  {
+    id: 'zehntausend-verkaeufe',
+    name: 'Zehntausend Verkäufe',
+    description: 'Verkaufe 10.000 Waren.',
+    icon: '📊',
+    target: 'totalSold',
+    targetValue: 10_000,
+    reward: 12_000,
+  },
+  {
+    id: 'sortimentsprofi',
+    name: 'Sortimentsprofi',
+    description: 'Sammle 14 Qualitätsstufen im Sortiment.',
+    icon: '🌟',
+    target: 'qualityLevels',
+    targetValue: 14,
+    reward: 15_000,
+  },
+  {
+    id: 'hofimperium',
+    name: 'Hofimperium',
+    description: 'Errichte insgesamt 100 Erzeugerstufen.',
+    icon: '🚜',
+    target: 'producerLevels',
+    targetValue: 100,
+    reward: 10_000,
+  },
+  {
+    id: 'teamleitung',
+    name: 'Teamleitung',
+    description: 'Stelle insgesamt 8 Mitarbeiterstufen ein.',
+    icon: '👥',
+    target: 'staffLevels',
+    targetValue: 8,
+    reward: 12_000,
+  },
+  {
+    id: 'filialist',
+    name: 'Filialleiter',
+    description: 'Eröffne deine erste Filiale.',
+    icon: '🏘️',
+    target: 'branchLevels',
+    targetValue: 1,
+    reward: 50_000,
+  },
+  {
+    id: 'vertragspartner',
+    name: 'Vertragspartner',
+    description: 'Erfülle deinen ersten Liefervertrag.',
+    icon: '📑',
+    target: 'contractDeliveries',
+    targetValue: 1,
+    reward: 25_000,
+  },
+  {
+    id: 'forschergeist',
+    name: 'Forschergeist',
+    description: 'Schließe deine erste Forschung ab.',
+    icon: '🔬',
+    target: 'researchLevels',
+    targetValue: 1,
+    reward: 25_000,
+  },
+  {
+    id: 'umsatzprofi',
+    name: 'Umsatzprofi',
+    description: 'Erreiche 25 Mio. € Gesamtumsatz.',
+    icon: '💰',
+    target: 'totalEarned',
+    targetValue: 25_000_000,
+    reward: 100_000,
+  },
+  {
+    id: 'weltherrschaft',
+    name: 'Weltherrschaft',
+    description:
+      'Erringe alle anderen Erfolge und kaufe alle Ausbauten auf die Maximalstufe.',
+    icon: '👑',
+    target: 'upgradeLevels',
+    targetValue: UPGRADES.length * MAX_UPGRADE_LEVEL,
+    reward: 1_000_000,
+  },
 ];
 
 export const STAGES: readonly StageDefinition[] = [
@@ -1108,6 +1455,23 @@ export const BASE_CLICK_YIELD = 1;
 export const MAX_WAGE_SHARE = 0.7;
 /** Maximaler Rabatt des Einkäufers auf Anschaffungskosten. */
 export const MAX_COST_DISCOUNT = 0.6;
+
+/** Ab dieser Ausbaustufe treiben Ladendiebe ihr Unwesen und Sicherheit ist verfügbar. */
+export const THEFT_UNLOCK_LEVEL = 3;
+/** Abstand zwischen zwei Diebstahl-Kontrollen in Spielsekunden. */
+export const THEFT_CHECK_INTERVAL_SECONDS = 60;
+/** Wahrscheinlichkeit eines Diebstahls je Kontrolle ohne Schutz. */
+export const THEFT_BASE_CHANCE = 0.4;
+/** Minimaler Anteil eines Lagerbestands, der bei einem Lagerdiebstahl verschwindet. */
+export const THEFT_STOCK_SHARE_MIN = 0.06;
+/** Maximaler Anteil eines Lagerbestands, der bei einem Lagerdiebstahl verschwindet. */
+export const THEFT_STOCK_SHARE_MAX = 0.14;
+/** Minimale Umsatzmenge in Sekunden, die bei einem Kassendiebstahl verschwindet. */
+export const THEFT_CASH_SECONDS_MIN = 12;
+/** Maximale Umsatzmenge in Sekunden, die bei einem Kassendiebstahl verschwindet. */
+export const THEFT_CASH_SECONDS_MAX = 24;
+/** Maximaler Diebstahlschutz durch Sicherheitsdienst und Alarmanlage. */
+export const MAX_THEFT_PROTECTION = 0.85;
 
 /** Maximale Zeit, die beim Offline-Fortschritt angerechnet wird (8 Stunden). */
 export const OFFLINE_CAP_SECONDS = 8 * 60 * 60;

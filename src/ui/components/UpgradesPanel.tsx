@@ -1,5 +1,5 @@
-import { UPGRADES } from '../../game/content';
-import { upgradeCost } from '../../game/engine';
+import { MAX_UPGRADE_LEVEL, UPGRADES } from '../../game/content';
+import { canBuyUpgrade, upgradeCost } from '../../game/engine';
 import { formatBonusPercent, formatMoney, formatNumber } from '../../game/format';
 import type { GameState, UpgradeDefinition, UpgradeId } from '../../game/types';
 import { CollapsiblePanel, PanelSummaryItem } from './CollapsiblePanel';
@@ -30,11 +30,12 @@ export function UpgradesPanel({ state, onBuy }: UpgradesPanelProps) {
     (total, upgrade) => total + (state.upgrades[upgrade.id] ?? 0),
     0,
   );
-  const activeCount = UPGRADES.filter(
-    (upgrade) => (state.upgrades[upgrade.id] ?? 0) > 0,
+  const maxLevels = UPGRADES.length * MAX_UPGRADE_LEVEL;
+  const maxedCount = UPGRADES.filter(
+    (upgrade) => (state.upgrades[upgrade.id] ?? 0) >= MAX_UPGRADE_LEVEL,
   ).length;
-  const affordableCount = UPGRADES.filter(
-    (upgrade) => state.money >= upgradeCost(state, upgrade.id),
+  const affordableCount = UPGRADES.filter((upgrade) =>
+    canBuyUpgrade(state, upgrade.id),
   ).length;
   return (
     <CollapsiblePanel
@@ -43,9 +44,18 @@ export function UpgradesPanel({ state, onBuy }: UpgradesPanelProps) {
       subtitle="Verbessere Laden und Werkzeug – die Boni wirken dauerhaft."
       summary={
         <>
-          <PanelSummaryItem label="Ausgebaute Stufen" value={`${levels}`} />
-          <PanelSummaryItem label="Aktive Ausbauten" value={`${activeCount} von ${UPGRADES.length}`} />
-          <PanelSummaryItem label="Jetzt kaufbar" value={`${affordableCount} Ausbauten`} />
+          <PanelSummaryItem
+            label="Ausgebaute Stufen"
+            value={`${levels} / ${maxLevels}`}
+          />
+          <PanelSummaryItem
+            label="Voll ausgebaut"
+            value={`${maxedCount} von ${UPGRADES.length}`}
+          />
+          <PanelSummaryItem
+            label="Jetzt kaufbar"
+            value={`${affordableCount} Ausbauten`}
+          />
         </>
       }
     >
@@ -53,13 +63,14 @@ export function UpgradesPanel({ state, onBuy }: UpgradesPanelProps) {
       <div className="card-grid">
         {UPGRADES.map((upgrade) => {
           const level = state.upgrades[upgrade.id] ?? 0;
+          const maxed = level >= MAX_UPGRADE_LEVEL;
           const cost = upgradeCost(state, upgrade.id);
-          const affordable = state.money >= cost;
+          const affordable = canBuyUpgrade(state, upgrade.id);
 
           return (
             <article
               key={upgrade.id}
-              className={`card ${affordable ? 'card--affordable' : ''}`}
+              className={`card ${affordable && !maxed ? 'card--affordable' : ''}`}
             >
               <div className="card__head">
                 <span className="card__icon" aria-hidden="true">
@@ -67,7 +78,9 @@ export function UpgradesPanel({ state, onBuy }: UpgradesPanelProps) {
                 </span>
                 <div className="card__heading">
                   <h3 className="card__title">{upgrade.name}</h3>
-                  <span className="badge">Stufe {level}</span>
+                  <span className="badge">
+                    Stufe {level} / {MAX_UPGRADE_LEVEL}
+                  </span>
                 </div>
               </div>
 
@@ -77,11 +90,17 @@ export function UpgradesPanel({ state, onBuy }: UpgradesPanelProps) {
               <button
                 type="button"
                 className="buy-button"
-                disabled={!affordable}
+                disabled={maxed || !affordable}
                 onClick={() => onBuy(upgrade.id)}
               >
-                <span>{level === 0 ? 'Kaufen' : 'Verbessern'}</span>
-                <strong>{formatMoney(cost)}</strong>
+                <span>
+                  {maxed
+                    ? 'Maximalstufe erreicht'
+                    : level === 0
+                      ? 'Kaufen'
+                      : 'Verbessern'}
+                </span>
+                <strong>{maxed ? '✓' : formatMoney(cost)}</strong>
               </button>
             </article>
           );

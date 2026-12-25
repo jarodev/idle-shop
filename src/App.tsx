@@ -16,6 +16,7 @@ import { ShopPanel } from './ui/components/ShopPanel';
 import { SuppliersPanel } from './ui/components/SuppliersPanel';
 import { StageUpToast } from './ui/components/StageUpToast';
 import { TeamPanel } from './ui/components/TeamPanel';
+import { TheftToast } from './ui/components/TheftToast';
 import { TopBar } from './ui/components/TopBar';
 import { UpgradesPanel } from './ui/components/UpgradesPanel';
 import { useGame } from './ui/useGame';
@@ -125,6 +126,14 @@ export default function App() {
           key={game.stageUp.level}
           stage={game.stageUp}
           onClose={game.dismissStageUp}
+        />
+      )}
+
+      {game.theftToast && (
+        <TheftToast
+          key={`${game.theftToast.at}-${game.theftToast.kind}-${game.theftToast.goodId ?? 'cash'}`}
+          event={game.theftToast}
+          onClose={game.dismissTheftToast}
         />
       )}
 

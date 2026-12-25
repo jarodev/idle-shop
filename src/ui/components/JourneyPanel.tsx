@@ -11,6 +11,7 @@ import {
   staffUnlockedAt,
   shopManagementUnlockedAt,
   suppliersUnlockedAt,
+  theftUnlockedAt,
 } from '../../game/engine';
 import { formatDuration, formatMoney, formatNumber } from '../../game/format';
 import type { GameState } from '../../game/types';
@@ -62,6 +63,7 @@ export function JourneyPanel({ state }: JourneyPanelProps) {
               ...contracts.map((contract) => `${contract.icon} ${contract.name}`),
               ...research.map((entry) => `${entry.icon} ${entry.name}`),
               ...suppliers.map((supplier) => `${supplier.icon} ${supplier.name}`),
+              ...(theftUnlockedAt(stage.level) ? ['🛡️ Ladendiebe & Sicherheit'] : []),
             ];
 
             return (
