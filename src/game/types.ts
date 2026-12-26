@@ -431,8 +431,10 @@ export interface GameState {
   totalEarned: number;
   /** Lagerbestand je Ware. */
   stock: Record<GoodId, number>;
-  /** Gekaufte Qualitätsstufe je Ware (0 = Standard). */
+  /** Freigeschaltete (gekaufte) Qualitätsstufe je Ware (0 = Standard). */
   quality: Record<GoodId, number>;
+  /** Aktuell gewählte Qualitätsstufe je Ware (0..quality[goodId]). */
+  qualityActive: Record<GoodId, number>;
   /** Aktive Warenrabatte je Ware. */
   discounts: Record<GoodId, GoodDiscount>;
   /** Gekaufte Stufen je Erzeuger. */

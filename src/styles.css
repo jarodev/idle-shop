@@ -63,6 +63,9 @@ p {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* Verhindert, dass Scroll-Anchoring beim Schrumpfen der Sticky-Leiste die
+     Scrollposition zurücksetzt und den Kompakt-Zustand flackern lässt. */
+  overflow-anchor: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -623,6 +626,41 @@ p {
 .quality-button:focus-visible {
   outline: 3px solid var(--amber-400);
   outline-offset: 2px;
+}
+
+.quality-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.quality-button--active {
+  border-color: var(--green-600);
+  background: var(--green-600);
+  color: #fffdf8;
+  font-weight: 700;
+}
+
+.quality-button--active:hover:not(:disabled) {
+  background: var(--green-700);
+  border-color: var(--green-700);
+}
+
+.quality-button--buy {
+  border-color: #e9c27f;
+  background: var(--amber-100);
+  color: #8a5410;
+}
+
+.quality-button--buy:hover:not(:disabled) {
+  background: #fbe3bc;
+  border-color: var(--amber-500);
+}
+
+.quality-button--buy:disabled {
+  border-color: var(--border);
+  background: #ede5d6;
+  color: #8d7e69;
 }
 
 .quality-max {

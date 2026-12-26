@@ -23,6 +23,7 @@ import {
   canBuyBranch,
   canBuyProducer,
   canBuyQuality,
+  canSetQuality,
   canStartDiscount,
   canBuyShopManagement,
   canCompleteOrder,
@@ -80,6 +81,7 @@ import {
   qualityCost,
   qualityLevel,
   qualityTier,
+  qualityUnlockedLevel,
   questProgress,
   prestigeMultiplier,
   prestigePointsAvailable,
@@ -101,6 +103,7 @@ import {
   productionRate,
   researchCost,
   setM6Setting,
+  setQuality,
   simulateOffline,
   startDiscount,
   shopManagementCost,
@@ -149,6 +152,7 @@ type StatePatch = Partial<
   processors?: Partial<GameState['processors']>;
   pausedProcessors?: Partial<GameState['pausedProcessors']>;
   quality?: Partial<GameState['quality']>;
+  qualityActive?: Partial<GameState['qualityActive']>;
   discounts?: Partial<GameState['discounts']>;
   upgrades?: Partial<GameState['upgrades']>;
   staff?: Partial<GameState['staff']>;
@@ -171,6 +175,10 @@ function withState(patch: StatePatch): GameState {
     processors: { ...initial.processors, ...patch.processors },
     pausedProcessors: { ...initial.pausedProcessors, ...patch.pausedProcessors },
     quality: { ...initial.quality, ...patch.quality },
+    qualityActive: {
+      ...initial.qualityActive,
+      ...(patch.qualityActive ?? patch.quality),
+    },
     discounts: { ...initial.discounts, ...patch.discounts },
     upgrades: { ...initial.upgrades, ...patch.upgrades },
     staff: { ...initial.staff, ...patch.staff },
@@ -1725,6 +1733,46 @@ describe('Qualitätsstufen', () => {
     const hofladen = withState({ money: 100_000 });
     expect(canBuyQuality(hofladen, 'apfel')).toBe(false);
     expect(buyQuality(hofladen, 'apfel')).toBe(hofladen);
+  });
+
+  it('lassen sich kostenlos wieder auf eine niedrigere freigeschaltete Stufe zurückstellen', () => {
+    const dorfladen = withState({ money: 10_000, totalEarned: 25_000 });
+    const fein = buyQuality(dorfladen, 'apfel');
+    const premium = buyQuality(fein, 'apfel');
+    expect(qualityUnlockedLevel(premium, 'apfel')).toBe(2);
+    expect(qualityLevel(premium, 'apfel')).toBe(2);
+
+    const standard = setQuality(premium, 'apfel', 0);
+    expect(standard.money).toBe(premium.money);
+    expect(qualityLevel(standard, 'apfel')).toBe(0);
+    expect(qualityTier(standard, 'apfel').name).toBe('Standard');
+    expect(priceOf(standard, 'apfel')).toBeCloseTo(priceOf(dorfladen, 'apfel'));
+    expect(demandRate(standard, 'apfel')).toBeCloseTo(demandRate(dorfladen, 'apfel'));
+
+    // Die freigeschaltete Stufe bleibt erhalten; Kosten und Fortschritt sinken nicht.
+    expect(qualityUnlockedLevel(standard, 'apfel')).toBe(2);
+    expect(qualityCost(standard, 'apfel')).toBe(qualityCost(premium, 'apfel'));
+    expect(canBuyQuality(standard, 'apfel')).toBe(false);
+    expect(questProgress(standard, 'qualitaet')).toBe(1);
+
+    const wiederFein = setQuality(standard, 'apfel', 1);
+    expect(qualityLevel(wiederFein, 'apfel')).toBe(1);
+    expect(priceOf(wiederFein, 'apfel')).toBeCloseTo(priceOf(fein, 'apfel'));
+
+    const wiederPremium = setQuality(standard, 'apfel', 2);
+    expect(qualityLevel(wiederPremium, 'apfel')).toBe(2);
+    expect(priceOf(wiederPremium, 'apfel')).toBeCloseTo(priceOf(premium, 'apfel'));
+
+    // Nicht freigeschaltete oder ungültige Stufen werden abgelehnt.
+    expect(canSetQuality(standard, 'apfel', 1)).toBe(true);
+    expect(canSetQuality(standard, 'apfel', 0)).toBe(false);
+    expect(setQuality(standard, 'apfel', 3)).toBe(standard);
+    expect(setQuality(standard, 'apfel', -1)).toBe(standard);
+    expect(setQuality(standard, 'apfel', 1.5)).toBe(standard);
+    expect(setQuality(standard, 'getreide', 0)).toBe(standard);
+    const ohneKauf = withState({ totalEarned: 25_000 });
+    expect(setQuality(ohneKauf, 'apfel', 1)).toBe(ohneKauf);
+    expect(canSetQuality(ohneKauf, 'apfel', 1)).toBe(false);
   });
 
   it('kosten Geld und steigern sich mit jeder Stufe', () => {

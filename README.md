@@ -53,7 +53,8 @@ den Repository-Einstellungen unter **Settings → Pages → Source** die Option
   Produkte um. Die Verarbeitung hat Vorrang vor dem Verkauf; Getreide wird nur verarbeitet.
 - **Qualitätsstufen ab 🏪 Dorfladen:** Jede verkäufliche Ware kann auf „Fein“ (+25 % Preis,
   −10 % Nachfrage) oder „Premium“ (+60 % Preis, −25 % Nachfrage) aufgewertet werden; die
-  Kosten steigen mit jeder Stufe.
+  Kosten steigen mit jeder Stufe. Freigeschaltete Stufen lassen sich jederzeit kostenlos
+  wechseln, auch zurück auf „Standard“.
 - **Freischaltungen über Ausbaustufen:** Honig, Apfelsaft und Kelterei ab Wochenmarkt;
   Milch, Getreide, Käse, Brot, Käserei, Backstube und Team ab Dorfladen; Gemüse ab
   Stadtladen – gesperrte Inhalte werden mit Hinweis angezeigt.
@@ -73,7 +74,7 @@ den Repository-Einstellungen unter **Settings → Pages → Source** die Option
 - **Aktives Ernten** per Klick als Starthilfe und Beschleuniger.
 - **Sechs Ausbaustufen** vom Hofladen bis zum Handelskonzern (über den Gesamtumsatz), inklusive
   Aufstiegs-Meldung mit neu freigeschalteten Waren, Betrieben, Kunden und Teamrollen.
-- **Automatisches Speichern** im Browser (`localStorage`, Schema-Version 18 mit Migration),
+- **Automatisches Speichern** im Browser (`localStorage`, Schema-Version 19 mit Migration),
   inklusive „Neu starten“.
 - **Offline-Fortschritt** von bis zu 8 Stunden mit „Willkommen zurück“-Zusammenfassung
   (inklusive Umsatz und abgezogener Löhne).

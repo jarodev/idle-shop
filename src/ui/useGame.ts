@@ -22,6 +22,7 @@ import {
   deliverContract,
   prestigeReset,
   setM6Setting,
+  setQuality,
   startCampaign,
   startDiscount,
   toggleProducerPause,
@@ -73,6 +74,7 @@ type UiAction =
   | { type: 'buyProducer'; producerId: ProducerId }
   | { type: 'buyProcessor'; processorId: ProcessorId }
   | { type: 'buyQuality'; goodId: GoodId }
+  | { type: 'setQuality'; goodId: GoodId; level: number }
   | { type: 'startDiscount'; goodId: GoodId; percent: number; durationSeconds: number }
   | { type: 'buyUpgrade'; upgradeId: UpgradeId }
   | { type: 'buyStaff'; staffId: StaffId }
@@ -117,6 +119,8 @@ function uiReducer(ui: UiState, action: UiAction): UiState {
       return { ...ui, game: buyProcessor(ui.game, action.processorId) };
     case 'buyQuality':
       return { ...ui, game: buyQuality(ui.game, action.goodId) };
+    case 'setQuality':
+      return { ...ui, game: setQuality(ui.game, action.goodId, action.level) };
     case 'startDiscount':
       return {
         ...ui,
@@ -278,6 +282,10 @@ export function useGame() {
     presentationAudio.play('buy');
   }, []);
 
+  const changeQuality = useCallback((goodId: GoodId, level: number) => {
+    dispatch({ type: 'setQuality', goodId, level });
+  }, []);
+
   const startGoodDiscount = useCallback(
     (goodId: GoodId, percent: number, durationSeconds: number) => {
       dispatch({ type: 'startDiscount', goodId, percent, durationSeconds });
@@ -426,6 +434,7 @@ export function useGame() {
     buyProducer: purchaseProducer,
     buyProcessor: purchaseProcessor,
     buyQuality: purchaseQuality,
+    setQuality: changeQuality,
     startDiscount: startGoodDiscount,
     buyUpgrade: purchaseUpgrade,
     buyStaff: purchaseStaff,

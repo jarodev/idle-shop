@@ -333,6 +333,7 @@ export function createInitialState(): GameState {
     totalEarned: 0,
     stock: zeroGoodsRecord(),
     quality: zeroQualityRecord(),
+    qualityActive: zeroQualityRecord(),
     discounts: zeroDiscountRecord(),
     producers: {
       apfelbaum: 0,
@@ -1221,10 +1222,19 @@ export function maxQualityLevel(): number {
   return QUALITY_TIERS.length - 1;
 }
 
-export function qualityLevel(state: GameState, goodId: GoodId): number {
+/** Freigeschaltete (gekaufte) Qualitätsstufe einer Ware. */
+export function qualityUnlockedLevel(state: GameState, goodId: GoodId): number {
   if (GOOD_BY_ID[goodId].processingOnly) return 0;
   const level = state.quality[goodId] ?? 0;
   return Math.min(maxQualityLevel(), Math.max(0, Math.floor(level)));
+}
+
+/** Aktuell gewählte Qualitätsstufe einer Ware (nie über der freigeschalteten Stufe). */
+export function qualityLevel(state: GameState, goodId: GoodId): number {
+  if (GOOD_BY_ID[goodId].processingOnly) return 0;
+  const unlocked = qualityUnlockedLevel(state, goodId);
+  const level = state.qualityActive?.[goodId] ?? 0;
+  return Math.min(unlocked, Math.max(0, Math.floor(level)));
 }
 
 export function qualityTier(state: GameState, goodId: GoodId): QualityTierDefinition {
@@ -1351,7 +1361,7 @@ export function getTimeUntilNextDiscountChange(
 /** Kosten für die nächste Qualitätsstufe einer Ware. */
 export function qualityCost(state: GameState, goodId: GoodId): number {
   const good = GOOD_BY_ID[goodId];
-  const level = qualityLevel(state, goodId);
+  const level = qualityUnlockedLevel(state, goodId);
   const base = Math.max(QUALITY_MIN_COST, good.basePrice * QUALITY_COST_PER_BASE_PRICE);
   return base * QUALITY_COST_GROWTH ** level * costMultiplier(state);
 }
@@ -1360,7 +1370,7 @@ export function canBuyQuality(state: GameState, goodId: GoodId): boolean {
   if (!isQualityUnlocked(state)) return false;
   if (GOOD_BY_ID[goodId].processingOnly) return false;
   if (!isGoodUnlocked(state, goodId)) return false;
-  if (qualityLevel(state, goodId) >= maxQualityLevel()) return false;
+  if (qualityUnlockedLevel(state, goodId) >= maxQualityLevel()) return false;
   return state.money >= qualityCost(state, goodId);
 }
 
@@ -1369,12 +1379,39 @@ export function buyQuality(previous: GameState, goodId: GoodId): GameState {
   const cost = qualityCost(previous, goodId);
   if (!Number.isFinite(cost) || previous.money < cost) return previous;
 
+  const nextLevel = qualityUnlockedLevel(previous, goodId) + 1;
   return {
     ...previous,
     money: previous.money - cost,
     quality: {
       ...previous.quality,
-      [goodId]: qualityLevel(previous, goodId) + 1,
+      [goodId]: nextLevel,
+    },
+    qualityActive: {
+      ...previous.qualityActive,
+      [goodId]: nextLevel,
+    },
+  };
+}
+
+/** Prüft, ob eine freigeschaltete Qualitätsstufe für diese Ware gewählt werden darf. */
+export function canSetQuality(state: GameState, goodId: GoodId, level: number): boolean {
+  if (!isQualityUnlocked(state)) return false;
+  if (GOOD_BY_ID[goodId].processingOnly) return false;
+  if (!isGoodUnlocked(state, goodId)) return false;
+  if (!Number.isFinite(level) || !Number.isInteger(level)) return false;
+  if (level < 0 || level > qualityUnlockedLevel(state, goodId)) return false;
+  return level !== qualityLevel(state, goodId);
+}
+
+/** Wechselt kostenlos zwischen freigeschalteten Qualitätsstufen (z. B. zurück auf Standard). */
+export function setQuality(previous: GameState, goodId: GoodId, level: number): GameState {
+  if (!canSetQuality(previous, goodId, level)) return previous;
+  return {
+    ...previous,
+    qualityActive: {
+      ...previous.qualityActive,
+      [goodId]: level,
     },
   };
 }

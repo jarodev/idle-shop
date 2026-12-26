@@ -103,7 +103,7 @@ export const GOODS: readonly GoodDefinition[] = [
     id: 'mehl',
     name: 'Mehl',
     description: 'Fein gemahlenes Mehl von der Mühle – Grundlage für die Konditorei.',
-    icon: '🌾',
+    icon: '🍚',
     basePrice: 8,
     unlockLevel: 2,
     processingOnly: true,

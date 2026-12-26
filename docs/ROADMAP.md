@@ -156,6 +156,8 @@ Die folgenden Bausteine sind bewusst als Erweiterungen definiert und noch nicht 
       und „Weltherrschaft“ (alle anderen Erfolge beansprucht + alle Ausbauten auf Stufe 20)
 - [x] Ausbaugrenze: Verkaufstheke, Preisschild, Erntekorb und Lagerhalle jeweils maximal Stufe 20
       (Save-Schema v18; zuvor Stufe 30 in v17)
+- [x] Qualitätsstufen kostenlos zwischen freigeschalteten Stufen wechseln, inklusive zurück auf
+      Standard (Save-Schema v19)
 - [x] Balancing-Pass: Basispreise, Vertragsvergütungen, Filial- und Forschungskosten angepasst;
       Speedrun bis zu allen Erfolgen ca. 2–2,5 Stunden (Save-Schema v15)
 - [x] Grafik/Sprites und Sound/Musik (optional, abschaltbar)

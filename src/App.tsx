@@ -66,6 +66,7 @@ export default function App() {
             state={state}
             onHarvest={game.harvest}
             onBuyQuality={game.buyQuality}
+            onSetQuality={game.setQuality}
             onStartDiscount={game.startDiscount}
           />
           <ProducersPanel

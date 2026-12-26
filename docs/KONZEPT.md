@@ -55,7 +55,7 @@ Die Schwellen sind erste Platzhalter und werden im Balancing angepasst.
 | --- | --- | --- | --- |
 | 0 | 🏡 Hofladen | 0 € | Start: Hofwaren, erstes Ernten, erste Erzeuger |
 | 1 | 🎪 Wochenmarkt | 1.000 € | Schaltet 🍯 Honig, 🧃 Apfelsaft, den Bienenstock, die 🥤 Kelterei und 🎪 Marktbesucher frei |
-| 2 | 🏪 Dorfladen | 25.000 € | Schaltet 🥛 Milch, 🌾 Getreide, 🌾 Mehl, 🧀 Käse, 🍞 Brot, 🍰 Kuchen, Milchkuh, 🚜 Getreidefeld, 🌾 Mühle, 🧈 Käserei, 🥖 Backstube, 🧁 Konditorei, 🍽️ Genießer und das Team (Verkäufer, Lagerist, Einkäufer) frei |
+| 2 | 🏪 Dorfladen | 25.000 € | Schaltet 🥛 Milch, 🌾 Getreide, 🍚 Mehl, 🧀 Käse, 🍞 Brot, 🍰 Kuchen, Milchkuh, 🚜 Getreidefeld, 🌾 Mühle, 🧈 Käserei, 🥖 Backstube, 🧁 Konditorei, 🍽️ Genießer und das Team (Verkäufer, Lagerist, Einkäufer) frei |
 | 3 | 🏬 Stadtladen | 500.000 € | Schaltet 🥕 Gemüse, 🍅 Tomate, 🍾 Apfelessig, 🥣 Tomatensuppe, 🧂 Gewürze, 🫘 Kaffeebohnen, ☕ Röstkaffee, Gemüsegarten, Gewächshaus, Essigerei, Suppenküche, Rösterei, Großmarkt, Kaffeehandel und 🏙️ Stadtkunden frei |
 | 4 | 🏢 Handelskette | 10 Mio. € | Filialen, Lagernetz-Forschung und Lieferverträge; dazu 🐟 Fisch, 🍣 Räucherfisch, 🍇 Trauben, 🍷 Wein, Fischhandel, Weinhandel, Räucherei und Weinkellerei |
 | 5 | 🌍 Handelskonzern | 250 Mio. € | Verträge, Forschung und Neugründung; dazu 🌰 Kakaobohnen, 🍫 Schokolade, Kakaohandel und Schokoladenmanufaktur |
@@ -86,8 +86,8 @@ Alle Werte stehen zentral in `src/game/content.ts`.
 | 🍅 Tomate | 9,20 € | 0,25 /s | 🏬 Stadtladen | Grundlage für Tomatensuppe |
 | 🥣 Tomatensuppe | 35,50 € | 0,20 /s | 🏬 Stadtladen | Veredelung: 2 🍅 → 1 🥣 (Suppenküche) |
 | 🧂 Gewürze | 33,50 € | 0,12 /s | 🏬 Stadtladen | Zulieferung über den Großmarkt |
-| 🌾 Mehl | 8 € | – | 🏪 Dorfladen | Zulieferung über die Mühle, reine Rohware für die Konditorei |
-| 🍰 Kuchen | 58 € | 0,24 /s | 🏪 Dorfladen | Veredelung: 2 🌾 Mehl → 1 🍰 (Konditorei) |
+| 🍚 Mehl | 8 € | – | 🏪 Dorfladen | Zulieferung über die Mühle, reine Rohware für die Konditorei |
+| 🍰 Kuchen | 58 € | 0,24 /s | 🏪 Dorfladen | Veredelung: 2 🍚 Mehl → 1 🍰 (Konditorei) |
 | 🫘 Kaffeebohnen | 12 € | – | 🏬 Stadtladen | Zulieferung über den Kaffeehandel, Rohware für die Rösterei |
 | ☕ Röstkaffee | 84 € | 0,36 /s | 🏬 Stadtladen | Veredelung: 2 🫘 → 1 ☕ (Rösterei) |
 | 🐟 Fisch | 20 € | – | 🏢 Handelskette | Zulieferung über den Fischhandel, Rohware für die Räucherei |
@@ -139,7 +139,7 @@ richtet sich nach der Freischaltung seiner Ware.
 | 🥤 Kelterei | 3 🍎 → 1 🧃 | 🎪 Wochenmarkt | 2.000 € | ×1,75 | 0,2 🧃/s | 0,6 🍎/s |
 | 🧈 Käserei | 2 🥛 → 1 🧀 | 🏪 Dorfladen | 12.000 € | ×1,85 | 0,15 🧀/s | 0,3 🥛/s |
 | 🥖 Backstube | 2 🌾 → 1 🍞 | 🏪 Dorfladen | 3.000 € | ×1,80 | 0,3 🍞/s | 0,6 🌾/s |
-| 🧁 Konditorei | 2 🌾 Mehl → 1 🍰 | 🏪 Dorfladen | 10.000 € | ×1,85 | 0,12 🍰/s | 0,24 Mehl/s |
+| 🧁 Konditorei | 2 🍚 Mehl → 1 🍰 | 🏪 Dorfladen | 10.000 € | ×1,85 | 0,12 🍰/s | 0,24 Mehl/s |
 | 🍶 Essigerei | 2 🧃 → 1 🍾 | 🏬 Stadtladen | 25.000 € | ×1,90 | 0,1 🍾/s | 0,2 🧃/s |
 | 🍲 Suppenküche | 3 🍅 → 1 🥣 | 🏬 Stadtladen | 35.000 € | ×1,90 | 0,18 🥣/s | 0,54 🍅/s |
 | 🔥 Rösterei | 2 🫘 → 1 ☕ | 🏬 Stadtladen | 32.000 € | ×1,85 | 0,16 ☕/s | 0,32 🫘/s |
@@ -161,7 +161,7 @@ Liefermenge; die Rohwaren der neuen Veredelungsketten sind mit `processingOnly` 
 | Zulieferer | Ware | Ab Stufe | Startkosten | Kostenfaktor/Stufe | Menge/Stufe |
 | --- | --- | --- | --- | --- | --- |
 | 🏬 Großmarkt | 🧂 Gewürze | 🏬 Stadtladen | 40.000 € | ×1,85 | 0,12 /s |
-| 🌾 Mühle | 🌾 Mehl | 🏪 Dorfladen | 8.000 € | ×1,85 | 0,24 /s |
+| 🌾 Mühle | 🍚 Mehl | 🏪 Dorfladen | 8.000 € | ×1,85 | 0,24 /s |
 | 🚢 Kaffeehandel | 🫘 Kaffeebohnen | 🏬 Stadtladen | 28.000 € | ×1,85 | 0,32 /s |
 | ⚓ Fischhandel | 🐟 Fisch | 🏢 Handelskette | 150.000 € | ×1,85 | 0,36 /s |
 | 🍇 Weinhandel | 🍇 Trauben | 🏢 Handelskette | 180.000 € | ×1,85 | 0,48 /s |
@@ -185,8 +185,10 @@ wird verworfen, während Verkauf und vorrangige Veredelung weiterlaufen.
 ### Marktpreise
 
 Der Verkaufspreis reagiert automatisch auf die Ladenphase: Vormittag 1×, Mittagsandrang 1,1×,
-Feierabend-Andrang 1,2×. Preisschild und Qualitätsstufen wirken zusätzlich. Damit bleibt die
-Preiskurve nachvollziehbar und synchron mit den Kundenstoßzeiten.
+Feierabend-Andrang 1,2×. Preisschild und Qualitätsstufen wirken zusätzlich. Qualitätsstufen
+werden je Ware freigeschaltet und lassen sich danach kostenlos wechseln (auch zurück auf
+Standard), um Preis und Nachfrage zu steuern. Damit bleibt die Preiskurve nachvollziehbar und
+synchron mit den Kundenstoßzeiten.
 
 ### Personal (Team)
 

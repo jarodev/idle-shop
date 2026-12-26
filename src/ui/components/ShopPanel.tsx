@@ -20,6 +20,7 @@ import {
   qualityCost,
   qualityLevel,
   qualityTier,
+  qualityUnlockedLevel,
   supplyRate,
 } from '../../game/engine';
 import {
@@ -35,6 +36,7 @@ interface ShopPanelProps {
   state: GameState;
   onHarvest: () => void;
   onBuyQuality: (goodId: GoodId) => void;
+  onSetQuality: (goodId: GoodId, level: number) => void;
   onStartDiscount: (goodId: GoodId, percent: number, durationSeconds: number) => void;
 }
 
@@ -112,6 +114,7 @@ export function ShopPanel({
   state,
   onHarvest,
   onBuyQuality,
+  onSetQuality,
   onStartDiscount,
 }: ShopPanelProps) {
   const stage = getStage(state);
@@ -154,8 +157,9 @@ export function ShopPanel({
           const idle = production <= 0 && stock <= 0;
           const sellable = !good.processingOnly;
           const currentQuality = qualityLevel(state, good.id);
+          const unlockedQuality = qualityUnlockedLevel(state, good.id);
           const currentTier = qualityTier(state, good.id);
-          const nextTier = sellable ? QUALITY_TIERS[currentQuality + 1] : undefined;
+          const nextTier = sellable ? QUALITY_TIERS[unlockedQuality + 1] : undefined;
           const qualityUnlocked = isQualityUnlocked(state);
           const qualityAffordable = canBuyQuality(state, good.id);
           const discountActive = isDiscountActive(state, good.id);
@@ -208,21 +212,39 @@ export function ShopPanel({
                 </div>
                 {sellable && qualityUnlocked && (
                   <div className="good-row__quality">
-                    <span className="quality-badge" title={currentTier.description}>
-                      {currentTier.icon} {currentTier.name}
-                    </span>
+                    <div
+                      className="quality-tiers"
+                      role="group"
+                      aria-label={`Qualitätsstufe für ${good.name} wählen`}
+                    >
+                      {QUALITY_TIERS.slice(0, unlockedQuality + 1).map((tier) => (
+                        <button
+                          key={tier.level}
+                          type="button"
+                          className={`quality-button${
+                            tier.level === currentQuality ? ' quality-button--active' : ''
+                          }`}
+                          aria-pressed={tier.level === currentQuality}
+                          title={tier.description}
+                          onClick={() => onSetQuality(good.id, tier.level)}
+                        >
+                          {tier.icon} {tier.name}
+                        </button>
+                      ))}
+                    </div>
                     {nextTier ? (
                       <button
                         type="button"
-                        className="quality-button"
+                        className="quality-button quality-button--buy"
                         disabled={!qualityAffordable}
                         title={nextTier.description}
                         onClick={() => onBuyQuality(good.id)}
                       >
-                        Auf {nextTier.icon} {nextTier.name} · {formatMoney(qualityCost(state, good.id))}
+                        Auf {nextTier.icon} {nextTier.name} ·{' '}
+                        {formatMoney(qualityCost(state, good.id))}
                       </button>
                     ) : (
-                      <span className="quality-max">Beste Qualität erreicht</span>
+                      <span className="quality-max">Beste Qualität freigeschaltet</span>
                     )}
                     {sellable && (
                       <DiscountControls

@@ -44,6 +44,8 @@ describe('Serialisierung', () => {
     state.processors.essigerei = 1;
     state.quality.apfel = 1;
     state.quality.apfelessig = 2;
+    state.qualityActive.apfel = 1;
+    state.qualityActive.apfelessig = 1;
     state.stock.apfelessig = 5;
     state.upgrades.preisschild = 2;
     state.stats.clicks = 42;
@@ -626,6 +628,7 @@ describe('Validierung des Spielzustands', () => {
     expect(parsed?.state.money).toBe(42_000);
     expect(parsed?.state.stock.apfel).toBe(13);
     expect(parsed?.state.quality.apfel).toBe(1);
+    expect(parsed?.state.qualityActive.apfel).toBe(1);
     expect(parsed?.state.suppliers).toEqual({
       grossmarkt: 2,
       muehle: 0,
@@ -799,6 +802,31 @@ describe('Validierung des Spielzustands', () => {
     });
   });
 
+  it('migriert Spielstände der Version 18 auf die aktive Qualitätsstufe', () => {
+    const initial = createInitialState();
+    const legacyState = {
+      ...initial,
+      money: 54_321,
+      quality: { apfel: 1, mehl: 2 },
+      qualityActive: undefined,
+    };
+
+    const saved = JSON.stringify({
+      schemaVersion: 18,
+      savedAt: T0,
+      state: legacyState,
+    });
+
+    const parsed = parseSave(saved, T0);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.state.money).toBe(54_321);
+    expect(parsed?.state.quality.apfel).toBe(1);
+    expect(parsed?.state.quality.mehl).toBe(2);
+    expect(parsed?.state.qualityActive.apfel).toBe(1);
+    expect(parsed?.state.qualityActive.mehl).toBe(2);
+    expect(parsed?.state.qualityActive.kartoffel).toBe(0);
+  });
+
   it('bereinigt ungültige Werte', () => {
     const state = sanitizeState({
       money: -10,
@@ -807,6 +835,7 @@ describe('Validierung des Spielzustands', () => {
       producers: { apfelbaum: 2.9, acker: -1, huehnerstall: Number.NaN, getreidefeld: 2.2 },
       processors: { kelterei: 1.9, kaeserei: -2, backstube: 'x', essigerei: 3.7 },
       quality: { apfel: 9, kartoffel: -1, ei: 'x', apfelessig: 2 },
+      qualityActive: { apfel: 9, kartoffel: 2, ei: -1, apfelsaft: 1.5 },
       upgrades: { preisschild: 1.7, erntekorb: Number.POSITIVE_INFINITY },
       staff: { verkaeufer: 2.9, lagerist: -1, einkaeufer: 'x' },
       stats: { playTime: 12.5, clicks: -4, totalSold: 9 },
@@ -889,6 +918,11 @@ describe('Validierung des Spielzustands', () => {
       kakaobohnen: 0,
       schokolade: 0,
     });
+    expect(state?.qualityActive.apfel).toBe(2);
+    expect(state?.qualityActive.kartoffel).toBe(0);
+    expect(state?.qualityActive.ei).toBe(0);
+    expect(state?.qualityActive.apfelsaft).toBe(0);
+    expect(state?.qualityActive.apfelessig).toBe(2);
     expect(state?.upgrades).toEqual({
       verkaufstheke: 0,
       preisschild: 1,

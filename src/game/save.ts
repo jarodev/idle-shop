@@ -20,7 +20,7 @@ import { createInitialState, simulateOffline, type OfflineResult, type Simulatio
 import type { GameState, OrderId } from './types';
 
 export const SAVE_KEY = 'idle-shop.save';
-export const SAVE_SCHEMA_VERSION = 18;
+export const SAVE_SCHEMA_VERSION = 19;
 
 export interface SaveFile {
   schemaVersion: number;
@@ -70,6 +70,7 @@ export function sanitizeState(input: unknown): GameState | null {
   const initial = createInitialState();
   const stockInput = isRecord(input.stock) ? input.stock : {};
   const qualityInput = isRecord(input.quality) ? input.quality : {};
+  const qualityActiveInput = isRecord(input.qualityActive) ? input.qualityActive : {};
   const discountsInput = isRecord(input.discounts) ? input.discounts : {};
   const producersInput = isRecord(input.producers) ? input.producers : {};
   const pausedProducersInput = isRecord(input.pausedProducers)
@@ -107,11 +108,16 @@ export function sanitizeState(input: unknown): GameState | null {
   const stock = { ...initial.stock };
   const maxQualityLevel = QUALITY_TIERS.length - 1;
   const quality = { ...initial.quality };
+  const qualityActive = { ...initial.qualityActive };
   for (const good of GOODS) {
     stock[good.id] = readNonNegativeNumber(stockInput[good.id], initial.stock[good.id]);
     quality[good.id] = Math.min(
       maxQualityLevel,
       readLevel(qualityInput[good.id], initial.quality[good.id]),
+    );
+    qualityActive[good.id] = Math.min(
+      quality[good.id],
+      readLevel(qualityActiveInput[good.id], quality[good.id]),
     );
   }
 
@@ -255,6 +261,7 @@ export function sanitizeState(input: unknown): GameState | null {
     totalEarned: readNonNegativeNumber(input.totalEarned, initial.totalEarned),
     stock,
     quality,
+    qualityActive,
     discounts,
     producers,
     pausedProducers,
@@ -613,6 +620,23 @@ function migrateState(state: unknown, fromVersion: number): unknown {
     migrated = {
       ...migrated,
       upgrades,
+    };
+  }
+
+  if (fromVersion < 19) {
+    // v19: Freigeschaltete Qualitätsstufen bleiben dauerhaft erhalten; zusätzlich wird
+    // die aktiv genutzte Stufe gespeichert. Bestehende Spielstände nutzen wie bisher
+    // die jeweils höchste gekaufte Stufe.
+    const qualityInput = isRecord(migrated.quality) ? migrated.quality : {};
+    const qualityActive: Record<string, unknown> = {};
+    for (const good of GOODS) {
+      const value = qualityInput[good.id];
+      qualityActive[good.id] =
+        typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    }
+    migrated = {
+      ...migrated,
+      qualityActive,
     };
   }
 

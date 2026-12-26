@@ -62,7 +62,8 @@ interface GameState {
   stock: Record<GoodId, number>;                // Lagerbestand je Ware
   producers: Record<ProducerId, number>;        // Stufe je Erzeuger
   processors: Record<ProcessorId, number>;      // Stufe je Verarbeitungsbetrieb
-  quality: Record<GoodId, number>;              // Qualitätsstufe je Ware (0 = Standard)
+  quality: Record<GoodId, number>;              // freigeschaltete Qualitätsstufe je Ware (0 = Standard)
+  qualityActive: Record<GoodId, number>;        // aktuell gewählte Qualitätsstufe (0..quality)
   discounts: Record<GoodId, { percent: number; until: number }>;
   upgrades: Record<UpgradeId, number>;          // Stufe je Ausbau
   staff: Record<StaffId, number>;               // eingestellte Mitarbeiter je Rolle
@@ -140,10 +141,13 @@ Mit `A` = Zufluss/s, `D` = Nachfrage/s, `S` = Lager zu Beginn, `T` = Abschnittsl
 Waren mit `processingOnly: true` (Getreide) haben keine Laden-Nachfrage (`D = 0`) und werden
 nur verarbeitet.
 
-**Qualitätsstufen:** Jede verkäufliche Ware hat eine Qualitätsstufe (0 = Standard, 1 = Fein,
-2 = Premium). Jede Stufe ändert Preis (`priceMultiplier`) und Nachfrage (`demandMultiplier`)
-der Ware. `computeFlows` bezieht beide Faktoren in die Berechnung von `price` und `demand`
-ein. Getreide (`processingOnly`) hat keine Qualitätsstufe.
+**Qualitätsstufen:** Jede verkäufliche Ware hat eine freigeschaltete Qualitätsstufe
+(`quality`: 0 = Standard, 1 = Fein, 2 = Premium) und eine aktuell gewählte Stufe
+(`qualityActive`, nie höher als die freigeschaltete Stufe). Jede aktive Stufe ändert Preis
+(`priceMultiplier`) und Nachfrage (`demandMultiplier`) der Ware. `computeFlows` bezieht beide
+Faktoren in die Berechnung von `price` und `demand` ein. Freigeschaltete Stufen lassen sich
+kostenlos wechseln (`setQuality`), ohne Fortschritt oder bereits bezahlte Stufen zu verlieren.
+Getreide (`processingOnly`) hat keine Qualitätsstufe.
 
 Innerhalb eines Abschnitts sind Produktion, Veredelung, Nachfrage und Preis konstant.
 `advance` teilt den Zeitschritt an folgenden **Ereignisgrenzen** in Abschnitte:
@@ -335,10 +339,10 @@ werden in `totalUpgradeEffect`/`totalStaffEffect`, in den Formeln und in der UI 
 
 - `harvest(state)` legt `clickYield(state)` Äpfel ins Lager und erhöht den Klick-Zähler.
 - `buyProducer(state, id)`, `buyProcessor(state, id)`, `buyQuality(state, goodId)`,
-  `buyUpgrade(state, id)` und `buyStaff(state, id)` prüfen Freischaltung und Kosten und geben
-  bei zu wenig Geld **denselben** Zustand zurück (kein Kauf).
-- `canBuyProducer`/`canBuyProcessor`/`canBuyQuality`/`canBuyUpgrade`/`canBuyStaff` kapseln die
-  Prüfung für die UI; die Kosten berücksichtigen den Einkäufer-Rabatt.
+  `setQuality(state, goodId, level)`, `buyUpgrade(state, id)` und `buyStaff(state, id)` prüfen
+  Freischaltung und Kosten und geben bei ungültiger Aktion **denselben** Zustand zurück.
+- `canBuyProducer`/`canBuyProcessor`/`canBuyQuality`/`canSetQuality`/`canBuyUpgrade`/`canBuyStaff`
+  kapseln die Prüfung für die UI; die Kosten berücksichtigen den Einkäufer-Rabatt.
 - Alle Aktionen liefern ein neues `GameState`-Objekt; Eingaben werden nie mutiert.
 
 ### Offline-Fortschritt
@@ -412,7 +416,7 @@ Schlüssel: `idle-shop.save` in `localStorage`. Format:
 
 ### Schema-Migration
 
-Aktuell ist `SAVE_SCHEMA_VERSION = 18`. `migrateState` ergänzt schrittweise das Personal-Feld
+Aktuell ist `SAVE_SCHEMA_VERSION = 19`. `migrateState` ergänzt schrittweise das Personal-Feld
 (`staff`, v1 → v2), die Verarbeitungsbetriebe (`processors`, v2 → v3) und die
 Qualitätsstufen (`quality`, v3 → v4), Apfelessig/Essigerei (v4 → v5) und die Lagerhalle
 (v5 → v6), die Konzernfelder (v6 → v7), Ladenmanagement/Aufträge (v7 → v8),
@@ -422,7 +426,9 @@ Handelsrouten (v12 → v13), die zusätzlichen Erfolge (v13 → v14) sowie die n
 Zulieferketten (v14 → v15; neue Waren, Betriebe und Zulieferer), Sicherheitsdienst und
 Alarmanlage (v15 → v16), den Erfolg „Weltherrschaft“ und die Ausbaugrenze (v16 → v17;
 begrenzt bestehende Ausbaustufen) sowie die Absenkung der Ausbaugrenze von 30 auf 20
-(v17 → v18; begrenzt bestehende Ausbaustufen erneut) mit Startwerten; danach füllt `sanitizeState` alle
+(v17 → v18; begrenzt bestehende Ausbaustufen erneut) und die frei wählbare aktive
+Qualitätsstufe (`qualityActive`, v18 → v19; übernimmt die bisher gekaufte Stufe) mit
+Startwerten; danach füllt `sanitizeState` alle
 fehlenden Einzelwerte (Waren, Erzeuger, Betriebe, Qualitätsstufen, Ausbauten, Mitarbeiter,
 Filialen, Verträge, Forschung, Neugründung, Quests, Erfolge und Einstellungen)
 auf. Für künftige Versionen:
